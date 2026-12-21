@@ -265,7 +265,7 @@ footer{font-size:13px;color:var(--muted)}
     <li><b>Swap rate</b> is HCW → OSRS, written 1 : X: 1 : 4 means 1M HCW gp swaps for 4M OSRS gp. "Use bond rate" sets it from the Old school bond's price in each game. <b>HCW price × rate</b> = what selling one in HCW is worth in OSRS gold. <b>Gain each</b> = that minus the OSRS price. <b>Worth in HCW vs OSRS</b> = HCW price × rate ÷ OSRS price, so 7.4× means getting it in HCW pays 7.4 times what it would in the main game.</li>
     <li><b>HCW alch</b> = high alch − HCW instant-buy price − an HCW nature rune, in HCW gp.</li>
     <li>The price feed doesn't say how an item is obtained, so it can't sort out boss drops from skilling items. Star (☆) the items you can get safely and tick "Only my starred items"; stars are shared with Market watch and remembered in this browser. Items tagged <span class="tag boost">you make this</span> are in your Herblore or Crafting tabs.</li>
-    <li><span class="tag stk">▣ stacks</span> marks stackable items: any number take one inventory slot, so you're not limited to 27 per trip. Taken from each item's page on the OSRS Wiki, loaded once a week.</li>
+    <li><span class="tag stk">▣ stacks</span> marks stackable items: any number take one inventory slot, so you're not limited to 27 per trip. Taken from the OSRS Wiki's "Stackable items" category, loaded once a week.</li>
     <li><span class="tag sk">✱ Skill</span> marks items you can get by skilling: anything with a recipe on the OSRS Wiki (crafted, fletched, smithed, cooked, mixed…, loaded from the Wiki once a week) and raw resources like ores, logs, raw fish, grimy herbs and hunter catches. Hover it to see what it's made from; a few recipes use boss drops as ingredients (e.g. assembling an item from a rare drop), so check before counting on it.</li>
     <li>HCW prices: <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a> (Hardcore Worlds feed). HCW markets are young and thin, so keep the trade-count filter on.</li>
     <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week), bought at the shop price and sold on the HCW GE. Shop prices rise with every one you buy: each purchase adds the shop's "change per" percentage of the item's base value (e.g. a shop that sells at 130% with 3% change per adds 3% of base value each time). <b>Price rise per buy</b> shows that step, <b>Shop price first → last</b> the first price and the price of the last one worth buying, and Shops with 0 stock are left out; shops with unlimited stock are counted up to 5,000 a hop. <b>Worth buying per hop</b> how many to buy before the next one would cost as much as it sells for on the HCW GE (after tax), or the stock runs out. <b>Stock</b> is how many the shop holds when full (∞ = unlimited); "Min shop stock" hides small shops. <b>Avg profit each</b> and <b>Per hop</b> use the rising prices. The OSRS comparison columns work the same as for GE items.</li>
@@ -1076,7 +1076,7 @@ const pct = v => v == null ? '<span class="mut">—</span>' : `<span class="${v 
  1) Made with a skill: the OSRS Wiki's recipe database (Bucket:Recipe), loaded once a week.
  2) Gathered: raw resources recognised by name (ores, logs, raw fish, grimy herbs and so on). */
 let RECIPES = null;   // norm(name) -> {skill, from}
-{ const c = store.get("osrsp-recipes", null); if (c && c.m && Date.now() - c.t < 7 * 864e5) RECIPES = c.m; }
+{ const c = store.get("osrsp-recipes2", null); if (c && c.m && Date.now() - c.t < 7 * 864e5) RECIPES = c.m; }
 const GATHER = [
   [/ ore$|^coal$|^clay$|^(pure|rune|daeyalt) essence$|^(sandstone|granite) \(\d+kg\)$|^volcanic ash$|^amethyst$/i, "Mining"],
   [/(^| )logs$|^bark$/i, "Woodcutting"],
@@ -1100,43 +1100,41 @@ async function loadRecipes(force){
   const out = {}; let offset = 0;
   try {
     for (let page = 0; page < 12; page++) {
-      const q = `bucket('recipe').select('page_name','production_output','uses_skill','uses_material').limit(5000).offset(${offset}).run()`;
+      const q = `bucket('recipe').select('page_name','uses_skill','production_json').limit(5000).offset(${offset}).run()`;
       const j = await getJSON("https://oldschool.runescape.wiki/api.php?action=bucket&format=json&origin=*&query=" + encodeURIComponent(q));
       const rows = Array.isArray(j.bucket) ? j.bucket : Object.values(j).find(Array.isArray) || [];
       for (const r of rows) {
-        const outs = [].concat(r.production_output || r.page_name || []);
-        const sk = [].concat(r.uses_skill || []).filter(Boolean);
+        let pj = null; try { pj = typeof r.production_json === "string" ? JSON.parse(r.production_json) : r.production_json; } catch (e) {}
+        const outName = pj && pj.output && typeof pj.output === "object" ? pj.output.name : null;
+        if (!outName) continue;   // no item comes out (agility courses, quests and the like)
+        const sk = [...new Set([].concat(pj.skills || []).map(x => x && x.name).concat([].concat(r.uses_skill || [])).filter(Boolean))];
         if (!sk.length) continue;
-        const mats = [].concat(r.uses_material || []).slice(0, 4).join(", ");
-        for (const o of outs) { const k = norm(o); if (!out[k]) out[k] = {skill: sk.join(", "), from: mats}; }
+        const mats = [].concat(pj.materials || []).map(m => m && m.name).filter(Boolean).slice(0, 4).join(", ");
+        const k = norm(plain(outName)); if (!out[k]) out[k] = {skill: sk.join(", "), from: mats};
       }
       if (rows.length < 5000) break;
       offset += 5000;
     }
-    if (Object.keys(out).length) { RECIPES = out; store.set("osrsp-recipes", {m: out, t: Date.now()}); }
+    if (Object.keys(out).length) { RECIPES = out; store.set("osrsp-recipes2", {m: out, t: Date.now()}); }
   } catch (e) { /* recipe data is optional: gathered-item patterns and your own methods still mark items */ }
   if (VIEWS[TAB]) renderView();
 }
 
-/* ---------- stackable items (OSRS Wiki Bucket:Infobox_item "stackable"), loaded once a week ---------- */
+/* ---------- stackable items (OSRS Wiki "Category:Stackable items"), loaded once a week ---------- */
 let STACKS = null, stackLoading = false;
-{ const c = store.get("osrsp-stacks", null); if (c && c.n && Date.now() - c.t < 7 * 864e5) STACKS = new Set(c.n); }
+{ const c = store.get("osrsp-stacks2", null); if (c && c.n && Date.now() - c.t < 7 * 864e5) STACKS = new Set(c.n); }
 const truthy = v => v === true || /^(yes|true|1)$/i.test(String(v ?? "").trim());
 async function loadStacks(force){
   if ((STACKS && !force) || stackLoading) return;
-  stackLoading = true; const names = new Set(); let offset = 0;
+  stackLoading = true; const names = new Set(); let cont = "";
   try {
-    for (let page = 0; page < 12; page++) {
-      const q = `bucket('infobox_item').select('page_name','item_name','stackable').limit(5000).offset(${offset}).run()`;
-      const j = await getJSON("https://oldschool.runescape.wiki/api.php?action=bucket&format=json&origin=*&query=" + encodeURIComponent(q));
-      const got = Array.isArray(j.bucket) ? j.bucket : Object.values(j).find(Array.isArray) || [];
-      for (const r of got) if (truthy(Array.isArray(r.stackable) ? r.stackable[0] : r.stackable)) {
-        [].concat(r.item_name || [], r.page_name || []).forEach(n => names.add(norm(plain(n))));
-      }
-      if (got.length < 5000) break;
-      offset += 5000;
+    for (let page = 0; page < 20; page++) {
+      const j = await getJSON("https://oldschool.runescape.wiki/api.php?action=query&format=json&origin=*&list=categorymembers&cmnamespace=0&cmlimit=max&cmtitle=Category:Stackable_items" + cont);
+      for (const m of (j.query && j.query.categorymembers) || []) names.add(norm(m.title));
+      if (!j.continue || !j.continue.cmcontinue) break;
+      cont = "&cmcontinue=" + encodeURIComponent(j.continue.cmcontinue);
     }
-    if (names.size) { STACKS = names; store.set("osrsp-stacks", {n: [...names], t: Date.now()}); }
+    if (names.size) { STACKS = names; store.set("osrsp-stacks2", {n: [...names], t: Date.now()}); }
   } catch (e) { /* optional: items just won't show the stack mark */ }
   stackLoading = false;
   if (VIEWS[TAB]) renderView();
