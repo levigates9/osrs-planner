@@ -1387,7 +1387,7 @@ function renderView(){
   } else if (HMODE === "shop") {
     const R = Math.max(0.01, numv("hrate2", 4));
     $("htitle").textContent = "Shop & hop: buy from NPC shops, sell on the HCW GE";
-    $("hlede").textContent = `NPC shops charge the same coins in every world, but HCW gold swaps 1 : ${nf1.format(R)} for OSRS gold (1M HCW = ${short(1e6 * R)} OSRS). Profit is the HCW price you pick minus the GE tax and what you paid the shop; only that profit is converted to OSRS gold. Check "Bought" and "Sold 24h": a handful of trades a day can't take a full shop's worth.`;
+    $("hlede").textContent = `NPC shops charge the same coins in every world, but HCW gold swaps 1 : ${nf1.format(R)} for OSRS gold (1M HCW = ${short(1e6 * R)} OSRS). Profit is the HCW price you pick minus the GE tax and what you paid the shop; only that profit is converted to OSRS gold. Check "HCW traded 24h": a handful of trades a day can't take a full shop's worth.`;
     if (!SHOPS) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${shopErr ? "Couldn't load shop data from the OSRS Wiki (" + esc(shopErr) + "). Press Refresh prices to try again." : "Loading shop data from the OSRS Wiki…"}</td></tr>`; $("hcount").textContent = ""; if (!shopErr) loadShops(false); return; }
     const res = shopRows();
     if (!res) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${HC && HC.err ? "Couldn't load Hardcore Worlds prices. Press Refresh prices to try again." : "Prices haven't loaded yet. Press Refresh prices (in the downloaded file)."}</td></tr>`; $("hcount").textContent = ""; return; }
