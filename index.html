@@ -241,12 +241,12 @@ footer{font-size:13px;color:var(--muted)}
 </div></main>
 
 <section class="band controls" data-view="hcw" aria-label="Hardcore Worlds filters" hidden>
-  <div class="seg wide" role="group" aria-label="What to compare"><button type="button" data-hmode="ge" aria-pressed="true">GE items</button><button type="button" data-hmode="shop" aria-pressed="false">Shop &amp; hop</button></div>
+  <div class="seg wide" role="group" aria-label="What to compare"><button type="button" data-hmode="ge" aria-pressed="true">GE items</button><button type="button" data-hmode="shop" aria-pressed="false">Shop &amp; hop</button><button type="button" data-hmode="spawn" aria-pressed="false">Ground spawns</button></div>
   <label class="wide">Search item<input id="hq" type="search" placeholder="e.g. potion, d'hide, bones" autocomplete="off"></label>
   <div class="who wide"><label for="hrate2">Swap rate, HCW → OSRS (1 : ?)</label>
     <div class="row"><span class="pre">1 :</span><input id="hrate2" type="number" min="0.01" step="any" value="4" inputmode="decimal"><button id="useBond" type="button" disabled>Use bond rate</button></div></div>
   <label class="wide" id="hdirW">Show<select id="hdir"><option value="more">Worth more in HCW (farm or make there)</option><option value="less">Worth less in HCW</option><option value="both">Both</option></select></label>
-  <label><span id="hgapL">Min gain vs OSRS price (%)</span><input id="hgap" type="number" min="0" step="5" value="25" inputmode="numeric"></label>
+  <label id="hgapW"><span id="hgapL">Min gain vs OSRS price (%)</span><input id="hgap" type="number" min="0" step="5" value="25" inputmode="numeric"></label>
   <label><span id="hloL">Min OSRS price</span><input id="hlo" type="number" min="0" step="100" value="100" inputmode="numeric"></label>
   <label><span id="hhiL">Max OSRS price</span><input id="hhi" type="number" min="0" step="100000" value="5000000" inputmode="numeric" placeholder="No limit"></label>
   <label>Min HCW trades in 24h<input id="hvol" type="number" min="0" step="5" value="20" inputmode="numeric"></label>
@@ -254,10 +254,11 @@ footer{font-size:13px;color:var(--muted)}
     <option value="buy">24h avg buy price (what buyers paid)</option>
     <option value="sell">24h avg sell price (what sellers got)</option>
     <option value="low">Lower of the two (safest)</option></select></label>
-  <label id="hrestW" hidden>Max restock per item (minutes)<input id="hrest" type="number" min="0" step="5" inputmode="numeric" placeholder="Any (e.g. 60 = 1 hour)"></label>
+  <label id="hrestW" hidden><span id="hrestL">Max restock per item (minutes)</span><input id="hrest" type="number" min="0" step="5" inputmode="numeric" placeholder="Any (e.g. 60 = 1 hour)"></label>
   <label id="hstockW" hidden>Min shop stock<input id="hstock" type="number" min="0" step="1" value="0" inputmode="numeric" placeholder="Any"></label>
   <label class="check"><input id="hskill" type="checkbox"> Only skilling items (✱)</label>
   <label class="check"><input id="hstack" type="checkbox"> Only stackable items (▣)</label>
+  <label class="check" id="hwildW" hidden><input id="hwild" type="checkbox" checked> Hide Wilderness spawns</label>
   <label class="check"><input id="hmine" type="checkbox"> Only items from my Herblore/Crafting methods</label>
   <label class="check"><input id="hstar" type="checkbox"> Only my starred items</label>
 </section>
@@ -273,6 +274,7 @@ footer{font-size:13px;color:var(--muted)}
     <li><span class="tag stk">▣ stacks</span> marks stackable items: any number take one inventory slot, so you're not limited to 27 per trip. Taken from the OSRS Wiki's "Stackable items" category, loaded once a week.</li>
     <li><span class="tag sk">✱ Skill</span> marks items you can get by skilling: anything with a recipe on the OSRS Wiki (crafted, fletched, smithed, cooked, mixed…, loaded from the Wiki once a week) and raw resources like ores, logs, raw fish, grimy herbs and hunter catches. Hover it to see what it's made from; a few recipes use boss drops as ingredients (e.g. assembling an item from a rare drop), so check before counting on it.</li>
     <li>HCW prices: <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a> (Hardcore Worlds feed). HCW markets are young and thin, so keep the trade-count filter on.</li>
+    <li><b>Ground spawns</b> lists tradeable items from the OSRS Wiki's "Item spawn" page. Each item's own Wiki page gives its <b>respawn time</b> and <b>spawn spots</b> (loaded once a week). Spawns are free, so <b>profit each</b> is the whole HCW sell price minus the 2% GE tax, converted at your swap rate. <b>Max per hour</b> is an upper limit for one world if you stood at every spot as it respawned. Spots marked ☠ are in the Wilderness, which is deadly on a one-life account; they're hidden by default.</li>
     <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week; shops with 0 stock are left out). <b>Profit each</b> = the HCW price you pick (24h average buy price by default, or the 24h average sell price, or the lower of the two) − 2% GE tax − what you paid the shop, and only that profit is converted at your swap rate: buy for 100, sell for 130 → about 27 HCW gp after tax, × 4 ≈ 108 OSRS gp. Shop prices rise with every one you buy (each purchase adds the shop's "change per" percentage of the item's base value), so <b>Shop price first → last</b> shows the first price and the last one worth paying, and <b>Worth buying per hop</b> stops once the next one would cost as much as it sells for. <b>Restock per item</b> is how long the shop takes to bring back one item (shops refill one at a time, and each world's shop restocks on its own); "Max restock per item" hides slow ones. <b>HCW traded 24h</b> shows bought / sold so you can see whether the market can take what you'd bring. Hover the ? on a column for details, or a sell price to see both the buy and sell averages; the "HCW price chart" link opens the Wiki's chart for that item.</li>
   </ul>
 </div></main>
@@ -1074,6 +1076,7 @@ function finishImport(got){
 let stars = new Set(store.get("osrsp-stars", []));
 const vsort = store.get("osrsp-vsort", {W:{k:"chg", d:-1}, X:{k:"gain", d:-1}});
 if (!vsort.X || ["prem","fair","extra","impl"].includes(vsort.X.k)) vsort.X = {k:"gain", d:-1};
+if (!vsort.G) vsort.G = {k:"profO", d:-1};
 if (!vsort.S || !["name","sp","hc","avgp","avgpO","stock","rest","nbuy","hop","trades"].includes(vsort.S.k) || store.get("osrsp-sortv", 0) < 2) { vsort.S = {k:"avgp", d:-1}; store.set("osrsp-sortv", 2); store.set("osrsp-vsort", vsort); }
 const numv = (id, d) => { const v = $(id).value; return v === "" ? d : +v; };
 const pct = v => v == null ? '<span class="mut">—</span>' : `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${nf.format(Math.abs(v * 100))}%</span>`;
@@ -1273,6 +1276,85 @@ const HCOLS = [
   {k:"age", t:"HCW last<br>trade", v:x => -x.last, h:x => ago(x.last)}];
 
 const dur = sec => sec == null ? "unknown" : sec < 90 ? Math.round(sec) + "s" : sec < 5400 ? Math.round(sec / 60) + " min" : sec < 172800 ? (Math.round(sec / 360) / 10) + "h" : Math.round(sec / 86400) + " days";
+/* ---------- ground spawns: items listed on the Wiki's "Item spawn" page, with respawn time and spots read from each item's page ---------- */
+let SPAWNS = null, spawnErr = null, spawnLoading = false;
+{ const c = store.get("osrsp-spawns", null); if (c && c.rows && Date.now() - c.t < 7 * 864e5) SPAWNS = c.rows; }
+const stripTpl = t => plain(String(t).replace(/\{\{\s*FloorNumber\s*\|\s*(\d+)[^}]*\}\}/gi, "floor $1").replace(/\{\{[^}]*\}\}/g, "")).replace(/\s+/g, " ").trim();
+async function loadSpawns(force){
+  if ((SPAWNS && !force) || spawnLoading || !ALL) return;
+  spawnLoading = true; spawnErr = null;
+  const W = "https://oldschool.runescape.wiki/api.php?";
+  try {
+    const lj = await getJSON(W + "action=parse&format=json&origin=*&page=Item_spawn&prop=links");
+    const tradeable = new Set(ALL.items.map(it => norm(it.name)));
+    const titles = [...new Set(((lj.parse && lj.parse.links) || []).filter(l => l.ns === 0).map(l => l["*"] || l.title).filter(t => t && tradeable.has(norm(t))))];
+    const rows = [];
+    for (let i = 0; i < titles.length; i += 50) {
+      const batch = titles.slice(i, i + 50).map(t => encodeURIComponent(t)).join("|");
+      const j = await getJSON(W + "action=query&format=json&formatversion=2&origin=*&redirects=1&prop=revisions&rvprop=content&rvslots=main&titles=" + batch);
+      for (const pg of (j.query && j.query.pages) || []) {
+        const txt = pg.revisions && pg.revisions[0] && (pg.revisions[0].slots ? pg.revisions[0].slots.main.content : pg.revisions[0].content);
+        if (!txt) continue;
+        const lines = [...txt.matchAll(/\{\{\s*ItemSpawnLine([\s\S]*?)\n?\}\}/gi)].map(m => m[1]);
+        if (!lines.length) continue;   // listed, but no spawn spots on its page
+        const locs = lines.map(l => { const m = l.match(/\|\s*loc(?:ation)?\s*=\s*([^\n]*)/i); return m ? stripTpl(m[1]) : ""; }).filter(Boolean);
+        const rts = [...txt.matchAll(/\|\s*respawn\d*\s*=\s*([^\n|}]*)/gi)].map(m => parseFloat(String(m[1]).replace(/,/g, ""))).filter(v => isFinite(v) && v > 0);
+        rows.push({i: pg.title, rt: rts.length ? Math.min(...rts) : null, n: lines.length, w: locs.some(l => /wilderness/i.test(l)), allW: locs.length > 0 && locs.every(l => /wilderness/i.test(l)), l: locs.slice(0, 4)});
+      }
+    }
+    if (rows.length) { SPAWNS = rows; store.set("osrsp-spawns", {rows, t: Date.now()}); } else spawnErr = "the Wiki returned no spawn data";
+  } catch (e) { spawnErr = e.message || "network error"; }
+  spawnLoading = false;
+  if (VIEWS[TAB]) renderView();
+}
+function spawnRows(){
+  if (!ALL || !HC || !HC.latest || !SPAWNS) return null;
+  if (!NAME2IT || NAME2IT.src !== ALL) { NAME2IT = {src: ALL, m: {}}; ALL.items.forEach(it => NAME2IT.m[norm(it.name)] = it); }
+  const R = Math.max(0.01, numv("hrate2", 4)), q = norm($("hq").value);
+  const lo = numv("hlo", 0), hi = numv("hhi", Infinity), mv = numv("hvol", 0), onlyStar = $("hstar").checked, onlySkill = $("hskill").checked;
+  const maxRest = $("hrest").value === "" ? Infinity : numv("hrest", Infinity) * 60, noWild = $("hwild").checked, pick = $("hsell").value;
+  const out = [], hidden = [];
+  for (const sp of SPAWNS) {
+    if (q && !norm(sp.i).includes(q)) continue;
+    const why = r => { if (q) hidden.push({name: sp.i, why: r}); };
+    const it = NAME2IT.m[norm(sp.i)]; if (!it) { why("not tradeable on the GE"); continue; }
+    const HD = HC.d24[it.id] || {}, HL = HC.latest[it.id] || {};
+    const hBuy = HD.avgHighPrice ?? null, hSell = HD.avgLowPrice ?? null, bVol = HD.highPriceVolume || 0, sVol = HD.lowPriceVolume || 0;
+    const hc = pick === "sell" ? (hSell ?? hBuy ?? HL.low ?? HL.high)
+      : pick === "low" ? ((hBuy != null && hSell != null) ? Math.min(hBuy, hSell) : (hSell ?? hBuy ?? HL.low ?? HL.high))
+      : (hBuy ?? hSell ?? HL.high ?? HL.low);
+    if (!hc) { why("no Hardcore Worlds GE trades recorded yet"); continue; }
+    const prof = hc - tax(hc);
+    if (hc < lo) { why(`HCW price ${fm(hc)} is under your minimum of ${fm(lo)}`); continue; }
+    if (hc > hi) { why(`HCW price ${fm(hc)} is over your maximum of ${fm(hi)}`); continue; }
+    if (bVol + sVol < mv) { why(`only ${fm(bVol + sVol)} HCW trades in 24h (minimum ${fm(mv)})`); continue; }
+    const rs = sp.rt ? sp.rt * 0.6 : null;
+    if (isFinite(maxRest) && rs != null && rs > maxRest) { why(`respawns every ${dur(rs)}, slower than your ${dur(maxRest)} limit`); continue; }
+    if (noWild && sp.allW) { why("only spawns in the Wilderness"); continue; }
+    if (onlyStar && !stars.has(it.id)) { why("not starred"); continue; }
+    if (onlySkill && !skillSrc(it.name)) { why("not marked as a skilling item"); continue; }
+    if ($("hstack").checked && !(STACKS && STACKS.has(norm(it.name)))) { why(STACKS ? "doesn't stack" : "stackable list hasn't loaded"); continue; }
+    out.push({...it, rs, spots: sp.n, wild: sp.w, allW: sp.allW, locs: sp.l, hc, hBuy, hSell, bVol, sVol, prof, profO: prof * R,
+      perHr: rs ? prof * R * sp.n * 3600 / rs : null});
+  }
+  return {rows: out, hidden};
+}
+const GCOLS = [
+  {k:"name", t:"Item", v:x => x.name, h:x => itemCell(x, `${x.wild ? ` <span class="tag over" title="${x.allW ? "Only spawns in the Wilderness" : "Some of its spawns are in the Wilderness"}">☠ ${x.allW ? "Wilderness only" : "some in Wilderness"}</span>` : ""}<span class="shop">${esc(x.locs.slice(0, 2).join(" · "))}${x.spots > 2 ? ` · +${x.spots - 2} more` : ""} · <a href="${wiki(x.name)}#Spawns" target="_blank" rel="noopener">spawn map</a> · <a href="https://prices.runescape.wiki/osrs-hc/item/${x.id}" target="_blank" rel="noopener">HCW price chart</a></span>`)},
+  {k:"rs", t:"Respawn<br>time", v:x => x.rs, h:x => x.rs == null ? '<span class="mut">unknown</span>' : dur(x.rs),
+   tip:"How long one spawn spot takes to bring the item back after you pick it up (from the item's OSRS Wiki page). Each world has its own spawns, so hopping worlds gets you more."},
+  {k:"spots", t:"Spawn<br>spots", v:x => x.spots, h:x => fm(x.spots),
+   tip:"How many places the item spawns, from the Spawns section of its Wiki page. They can be far apart; open the spawn map to see where."},
+  {k:"hc", t:"HCW<br>sell price", v:x => x.hc, h:x => `<span title="24h avg buy price ${fm(x.hBuy)} · 24h avg sell price ${fm(x.hSell)}">${fm(x.hc)}</span>`,
+   tip:"The Hardcore Worlds price the profit is based on, picked with 'Profit uses which HCW price'. Hover a number to see both the buy and sell averages."},
+  {k:"prof", t:"Profit each<br>(HCW gp)", v:x => x.prof, h:x => sgn(x.prof),
+   tip:"Spawns cost nothing, so the profit is the whole HCW sell price minus the 2% GE tax."},
+  {k:"profO", t:"Profit each<br>(OSRS gp)", v:x => x.profO, h:x => sgn(x.profO)},
+  {k:"perHr", t:"Max per hour<br>(OSRS gp)", v:x => x.perHr, h:x => x.perHr == null ? "—" : sgn(x.perHr, short),
+   tip:"Profit each × spawn spots × pickups per hour if you stood at every spot the moment it respawned, in one world. An upper limit only: walking between spots, banking and other players take it down a lot."},
+  {k:"trades", t:"HCW traded 24h<br>bought / sold", v:x => (x.bVol || 0) + (x.sVol || 0), h:x => `${fm(x.bVol)} / ${fm(x.sVol)}`,
+   tip:"How many changed hands in Hardcore Worlds in the last 24 hours. If this is small, the market can't take many."}];
+
 const SELL_LABEL = {buy: "24h avg buy price", sell: "24h avg sell price", low: "lower of 24h avg buy/sell"};
 const SCOLS = [
   {k:"name", t:"Item", v:x => x.name, h:x => itemCell(x, `<span class="shop">${esc(x.shop)}${x.loc ? " · " + esc(x.loc) : ""}${x.more ? ` · +${x.more} more shop${x.more > 1 ? "s" : ""}` : ""} · <a href="https://prices.runescape.wiki/osrs-hc/item/${x.id}" target="_blank" rel="noopener">HCW price chart</a></span>`)},
@@ -1391,6 +1473,16 @@ function renderView(){
     const n = viewTable("W", WCOLS, rows, "whead", "wbody", "Nothing is moving that much with these filters. Try a lower change % or traded count.");
     hiddenNote("W", res.hidden, WCOLS.length);
     $("wcount").textContent = `${rows.length} items${rows.length > n ? `, showing the first ${n}` : ""}`;
+  } else if (HMODE === "spawn") {
+    const R = Math.max(0.01, numv("hrate2", 4));
+    $("htitle").textContent = "Ground spawns: pick up for free, sell on the HCW GE";
+    $("hlede").textContent = `Items that spawn on the ground cost nothing, so everything they sell for in HCW (after the 2% GE tax) is profit, then converted at 1 : ${nf1.format(R)}. Hardcore Worlds has one life: Wilderness spawns are hidden unless you untick "Hide Wilderness spawns".`;
+    if (!SPAWNS) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${spawnErr ? "Couldn't load spawn data from the OSRS Wiki (" + esc(spawnErr) + "). Press Refresh prices to try again." : ALL ? "Loading item spawns from the OSRS Wiki… (reads each spawn item's page, so the first load takes a little while)" : "Prices haven't loaded yet. Press Refresh prices."}</td></tr>`; $("hcount").textContent = ""; if (!spawnErr) loadSpawns(false); return; }
+    const res = spawnRows();
+    if (!res) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${HC && HC.err ? "Couldn't load Hardcore Worlds prices. Press Refresh prices to try again." : "Prices haven't loaded yet. Press Refresh prices."}</td></tr>`; $("hcount").textContent = ""; return; }
+    const n = viewTable("G", GCOLS, res.rows, "hhead", "hbody", "No ground spawns clear these filters. Try a lower trade count or a longer respawn limit.");
+    hiddenNote("G", res.hidden, GCOLS.length);
+    $("hcount").textContent = `${res.rows.length} items${res.rows.length > n ? `, showing the first ${n}` : ""} · ${fm(SPAWNS.length)} spawn items`;
   } else if (HMODE === "shop") {
     const R = Math.max(0.01, numv("hrate2", 4));
     $("htitle").textContent = "Shop & hop: buy from NPC shops, sell on the HCW GE";
@@ -1414,17 +1506,20 @@ function renderView(){
   }
   store.set("osrsp-views", Object.fromEntries(VIEW_INPUTS.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value])));
 }
-const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack","hsell","hrest"];
+const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack","hsell","hrest","hwild"];
 { const sv = store.get("osrsp-views", {}); VIEW_INPUTS.forEach(id => { if (sv[id] == null || (id === "hrate2" && String(sv[id]) === "10")) return; if ($(id).type === "checkbox") $(id).checked = sv[id]; else $(id).value = sv[id]; }); }
 function hmodeSet(m){
   HMODE = m; store.set("osrsp-hmode", m);
   document.querySelectorAll("[data-hmode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.hmode === m));
-  const shop = m === "shop";
+  const shop = m === "shop", spawn = m === "spawn";
   $("hgapL").textContent = shop ? "Min profit over shop price (%)" : "Min gain vs OSRS price (%)";
-  $("hloL").textContent = shop ? "Min shop price" : "Min OSRS price";
-  $("hhiL").textContent = shop ? "Max shop price" : "Max OSRS price";
-  $("hdirW").hidden = shop; $("hstockW").hidden = !shop; $("hsellW").hidden = !shop; $("hrestW").hidden = !shop;
+  $("hloL").textContent = shop ? "Min shop price" : spawn ? "Min HCW price" : "Min OSRS price";
+  $("hhiL").textContent = shop ? "Max shop price" : spawn ? "Max HCW price" : "Max OSRS price";
+  $("hrestL").textContent = spawn ? "Max respawn time (minutes)" : "Max restock per item (minutes)";
+  $("hdirW").hidden = shop || spawn; $("hgapW").hidden = spawn; $("hstockW").hidden = !shop; $("hsellW").hidden = !(shop || spawn);
+  $("hrestW").hidden = !(shop || spawn); $("hwildW").hidden = !spawn;
   if (shop && VIEWS[TAB]) loadShops(false);
+  if (spawn && VIEWS[TAB]) loadSpawns(false);
   if (VIEWS[TAB]) renderView();
 }
 document.querySelectorAll("[data-hmode]").forEach(b => b.addEventListener("click", () => hmodeSet(b.dataset.hmode)));
@@ -1433,7 +1528,7 @@ VIEW_INPUTS.forEach(id => $(id).addEventListener($(id).tagName === "SELECT" || $
 [["whead","W"],["hhead","X"]].forEach(([h, key0]) => $(h).addEventListener("click", e => {
   if (e.target.closest(".info")) { showHint(e.target.closest(".info")); return; }   // the ? explains the column; it doesn't sort
   const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k;
-  const key = key0 === "X" && HMODE === "shop" ? "S" : key0;
+  const key = key0 === "X" && HMODE === "shop" ? "S" : key0 === "X" && HMODE === "spawn" ? "G" : key0;
   if (vsort[key].k === k) vsort[key].d = -vsort[key].d; else vsort[key] = {k, d: k === "name" ? 1 : -1};
   store.set("osrsp-vsort", vsort); renderView();
 }));
