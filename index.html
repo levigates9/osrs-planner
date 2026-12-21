@@ -115,6 +115,7 @@ a{color:var(--craft)}
 .info{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--muted);font-size:11px;font-weight:700;color:var(--muted);cursor:help;position:relative;vertical-align:1px;margin-left:2px}
 .info:hover,.info:focus{color:var(--ink);border-color:var(--ink);outline:none}
 #hint{position:fixed;display:none;width:min(320px,calc(100vw - 24px));white-space:normal;text-align:left;font-size:14px;font-weight:400;line-height:1.45;color:#f3e8cf;background:var(--frame);border:1px solid #1f1912;border-radius:6px;padding:10px 12px;box-shadow:0 4px 14px #0006;z-index:50;pointer-events:none}
+.tag.stk{color:#2a6f97;white-space:nowrap;cursor:help}:root[data-theme=dark] .tag.stk{color:#6fb3dc}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.stk{color:#6fb3dc}}
 .tag.sk{color:var(--herb);cursor:help;white-space:nowrap}
 tr.hid td{text-align:left;white-space:normal;background:var(--bg);font-size:14px;color:var(--muted);position:static}
 tr.hid ul{margin:6px 0 0;padding-left:20px}tr.hid li{margin:3px 0}tr.hid b{color:var(--ink)}
@@ -251,6 +252,7 @@ footer{font-size:13px;color:var(--muted)}
   <label>Min HCW trades in 24h<input id="hvol" type="number" min="0" step="5" value="20" inputmode="numeric"></label>
   <label id="hstockW" hidden>Min shop stock<input id="hstock" type="number" min="0" step="1" value="0" inputmode="numeric" placeholder="Any"></label>
   <label class="check"><input id="hskill" type="checkbox"> Only skilling items (✱)</label>
+  <label class="check"><input id="hstack" type="checkbox"> Only stackable items (▣)</label>
   <label class="check"><input id="hmine" type="checkbox"> Only items from my Herblore/Crafting methods</label>
   <label class="check"><input id="hstar" type="checkbox"> Only my starred items</label>
 </section>
@@ -263,6 +265,7 @@ footer{font-size:13px;color:var(--muted)}
     <li><b>Swap rate</b> is HCW → OSRS, written 1 : X: 1 : 4 means 1M HCW gp swaps for 4M OSRS gp. "Use bond rate" sets it from the Old school bond's price in each game. <b>HCW price × rate</b> = what selling one in HCW is worth in OSRS gold. <b>Gain each</b> = that minus the OSRS price. <b>Worth in HCW vs OSRS</b> = HCW price × rate ÷ OSRS price, so 7.4× means getting it in HCW pays 7.4 times what it would in the main game.</li>
     <li><b>HCW alch</b> = high alch − HCW instant-buy price − an HCW nature rune, in HCW gp.</li>
     <li>The price feed doesn't say how an item is obtained, so it can't sort out boss drops from skilling items. Star (☆) the items you can get safely and tick "Only my starred items"; stars are shared with Market watch and remembered in this browser. Items tagged <span class="tag boost">you make this</span> are in your Herblore or Crafting tabs.</li>
+    <li><span class="tag stk">▣ stacks</span> marks stackable items: any number take one inventory slot, so you're not limited to 27 per trip. Taken from each item's page on the OSRS Wiki, loaded once a week.</li>
     <li><span class="tag sk">✱ Skill</span> marks items you can get by skilling: anything with a recipe on the OSRS Wiki (crafted, fletched, smithed, cooked, mixed…, loaded from the Wiki once a week) and raw resources like ores, logs, raw fish, grimy herbs and hunter catches. Hover it to see what it's made from; a few recipes use boss drops as ingredients (e.g. assembling an item from a rare drop), so check before counting on it.</li>
     <li>HCW prices: <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a> (Hardcore Worlds feed). HCW markets are young and thin, so keep the trade-count filter on.</li>
     <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week), bought at the shop price and sold on the HCW GE. Shop prices rise with every one you buy: each purchase adds the shop's "change per" percentage of the item's base value (e.g. a shop that sells at 130% with 3% change per adds 3% of base value each time). <b>Price rise per buy</b> shows that step, <b>Shop price first → last</b> the first price and the price of the last one worth buying, and Shops with 0 stock are left out; shops with unlimited stock are counted up to 5,000 a hop. <b>Worth buying per hop</b> how many to buy before the next one would cost as much as it sells for on the HCW GE (after tax), or the stock runs out. <b>Stock</b> is how many the shop holds when full (∞ = unlimited); "Min shop stock" hides small shops. <b>Avg profit each</b> and <b>Per hop</b> use the rising prices. The OSRS comparison columns work the same as for GE items.</li>
@@ -973,7 +976,7 @@ async function refresh(){
       $("importBox").classList.remove("show");
       nameCheck(); renderAll(); stampStatus(); bondRender();
       btn.disabled = false; btn.textContent = "Refresh prices";
-      refreshHC(api); loadRecipes(false); if (HMODE === "shop") loadShops(false); return;
+      refreshHC(api); loadRecipes(false); loadStacks(false); if (HMODE === "shop") loadShops(false); return;
     } catch (e) { lastErr = e; }
   }
   btn.disabled = false; btn.textContent = "Refresh prices";
@@ -1115,6 +1118,31 @@ async function loadRecipes(force){
   if (VIEWS[TAB]) renderView();
 }
 
+/* ---------- stackable items (OSRS Wiki Bucket:Infobox_item "stackable"), loaded once a week ---------- */
+let STACKS = null, stackLoading = false;
+{ const c = store.get("osrsp-stacks", null); if (c && c.n && Date.now() - c.t < 7 * 864e5) STACKS = new Set(c.n); }
+const truthy = v => v === true || /^(yes|true|1)$/i.test(String(v ?? "").trim());
+async function loadStacks(force){
+  if ((STACKS && !force) || stackLoading) return;
+  stackLoading = true; const names = new Set(); let offset = 0;
+  try {
+    for (let page = 0; page < 12; page++) {
+      const q = `bucket('infobox_item').select('page_name','item_name','stackable').limit(5000).offset(${offset}).run()`;
+      const j = await getJSON("https://oldschool.runescape.wiki/api.php?action=bucket&format=json&origin=*&query=" + encodeURIComponent(q));
+      const got = Array.isArray(j.bucket) ? j.bucket : Object.values(j).find(Array.isArray) || [];
+      for (const r of got) if (truthy(Array.isArray(r.stackable) ? r.stackable[0] : r.stackable)) {
+        [].concat(r.item_name || [], r.page_name || []).forEach(n => names.add(norm(plain(n))));
+      }
+      if (got.length < 5000) break;
+      offset += 5000;
+    }
+    if (names.size) { STACKS = names; store.set("osrsp-stacks", {n: [...names], t: Date.now()}); }
+  } catch (e) { /* optional: items just won't show the stack mark */ }
+  stackLoading = false;
+  if (VIEWS[TAB]) renderView();
+}
+const stackTag = name => STACKS && STACKS.has(norm(name)) ? ` <span class="tag stk" title="Stackable: any number of these take one inventory slot.">▣ stacks</span>` : "";
+
 /* ---------- NPC shops (OSRS Wiki Bucket:Storeline), coin shops only ---------- */
 let SHOPS = null, HMODE = store.get("osrsp-hmode", "ge"), shopErr = null;
 { const c = store.get("osrsp-shops2", null); if (c && c.rows && Date.now() - c.t < 7 * 864e5) SHOPS = c.rows; }
@@ -1187,6 +1215,7 @@ function shopRows(){
     if (minStock && sh.k >= 0 && sh.k < minStock) { why(`shop stock is only ${fm(sh.k)} (minimum ${fm(minStock)})`); continue; }
     if (onlyStar && !stars.has(it.id)) { why("not starred"); continue; }
     if (onlySkill && !skillSrc(it.name)) { why("not marked as a skilling item"); continue; }
+    if ($("hstack").checked && !(STACKS && STACKS.has(norm(it.name)))) { why(STACKS ? "doesn't stack" : "stackable list hasn't loaded"); continue; }
     if (mine && !ROW_BY_PROD[it.name] && !NEEDED_N.has(norm(it.name))) { why("not part of your Herblore/Crafting methods"); continue; }
     const hc2 = hopCalc(net, sh), hop = hc2.profit;
     const row = {...it, shop: sh.s, loc: sh.l, sp: sh.p, stock: sh.k, os, hc, each, eachO: each * R, hop, hopO: hop * R,
@@ -1198,7 +1227,7 @@ function shopRows(){
   return {rows: Object.values(best), hidden};
 }
 
-const itemCell = (it, extra = "") => `<div class="meth"><button class="star${stars.has(it.id) ? " on" : ""}" type="button" data-star="${it.id}" aria-label="${stars.has(it.id) ? "Unstar" : "Star"} ${esc(it.name)}" aria-pressed="${stars.has(it.id)}">${stars.has(it.id) ? "★" : "☆"}</button><span class="nm"><a href="${wiki(it.name)}" target="_blank" rel="noopener">${esc(it.name)}</a>${skillTag(it.name)}${extra}</span></div>`;
+const itemCell = (it, extra = "") => `<div class="meth"><button class="star${stars.has(it.id) ? " on" : ""}" type="button" data-star="${it.id}" aria-label="${stars.has(it.id) ? "Unstar" : "Star"} ${esc(it.name)}" aria-pressed="${stars.has(it.id)}">${stars.has(it.id) ? "★" : "☆"}</button><span class="nm"><a href="${wiki(it.name)}" target="_blank" rel="noopener">${esc(it.name)}</a>${stackTag(it.name)}${skillTag(it.name)}${extra}</span></div>`;
 const MAX_ROWS = 400;
 const ratioTxt = v => "1 : " + (v < 1 ? v.toFixed(2) : v < 10 ? nf1.format(v) : nf.format(v));
 
@@ -1328,6 +1357,7 @@ function hcwRows(){
     const make = ROW_BY_PROD[it.name] ? ROW_BY_PROD[it.name].key : null;
     if (mine && !make && !NEEDED_N.has(norm(it.name))) { why("not part of your Herblore/Crafting methods"); continue; }
     if (onlySkill && !skillSrc(it.name)) { why("not marked as a skilling item (no Wiki recipe, not a gathered resource)"); continue; }
+    if ($("hstack").checked && !(STACKS && STACKS.has(norm(it.name)))) { why(STACKS ? "doesn't stack" : "stackable list hasn't loaded"); continue; }
     if (onlyStar && !stars.has(it.id)) { why("not starred"); continue; }
     out.push({...it, os, hc, prem, val: hc * R, gain: hc * R - os, mult: hc * R / os, hv, ov:(OD.highPriceVolume || 0) + (OD.lowPriceVolume || 0),
       halch: it.ha && HL.high ? it.ha - HL.high - natH : null, last: Math.max(HL.highTime || 0, HL.lowTime || 0), make});
@@ -1371,7 +1401,7 @@ function renderView(){
   }
   store.set("osrsp-views", Object.fromEntries(VIEW_INPUTS.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value])));
 }
-const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock"];
+const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack"];
 { const sv = store.get("osrsp-views", {}); VIEW_INPUTS.forEach(id => { if (sv[id] == null || (id === "hrate2" && String(sv[id]) === "10")) return; if ($(id).type === "checkbox") $(id).checked = sv[id]; else $(id).value = sv[id]; }); }
 function hmodeSet(m){
   HMODE = m; store.set("osrsp-hmode", m);
