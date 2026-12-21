@@ -245,6 +245,7 @@ footer{font-size:13px;color:var(--muted)}
   <label><span id="hloL">Min OSRS price</span><input id="hlo" type="number" min="0" step="100" value="100" inputmode="numeric"></label>
   <label><span id="hhiL">Max OSRS price</span><input id="hhi" type="number" min="0" step="100000" value="5000000" inputmode="numeric" placeholder="No limit"></label>
   <label>Min HCW trades in 24h<input id="hvol" type="number" min="0" step="5" value="20" inputmode="numeric"></label>
+  <label id="hstockW" hidden>Min shop stock<input id="hstock" type="number" min="0" step="1" value="0" inputmode="numeric" placeholder="Any"></label>
   <label class="check"><input id="hskill" type="checkbox"> Only skilling items (✱)</label>
   <label class="check"><input id="hmine" type="checkbox"> Only items from my Herblore/Crafting methods</label>
   <label class="check"><input id="hstar" type="checkbox"> Only my starred items</label>
@@ -260,7 +261,7 @@ footer{font-size:13px;color:var(--muted)}
     <li>The price feed doesn't say how an item is obtained, so it can't sort out boss drops from skilling items. Star (☆) the items you can get safely and tick "Only my starred items"; stars are shared with Market watch and remembered in this browser. Items tagged <span class="tag boost">you make this</span> are in your Herblore or Crafting tabs.</li>
     <li><span class="tag sk">✱ Skill</span> marks items you can get by skilling: anything with a recipe on the OSRS Wiki (crafted, fletched, smithed, cooked, mixed…, loaded from the Wiki once a week) and raw resources like ores, logs, raw fish, grimy herbs and hunter catches. Hover it to see what it's made from; a few recipes use boss drops as ingredients (e.g. assembling an item from a rare drop), so check before counting on it.</li>
     <li>HCW prices: <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a> (Hardcore Worlds feed). HCW markets are young and thin, so keep the trade-count filter on.</li>
-    <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week), bought at the shop price and sold on the HCW GE. Shop prices rise with every one you buy: each purchase adds the shop's "change per" percentage of the item's base value (e.g. a shop that sells at 130% with 3% change per adds 3% of base value each time). <b>Price rise per buy</b> shows that step, <b>Shop price first → last</b> the first price and the price of the last one worth buying, and Shops with 0 stock are left out; shops with unlimited stock are counted up to 5,000 a hop. <b>Worth buying per hop</b> how many to buy before the next one would cost as much as it sells for on the HCW GE (after tax), or the stock runs out. <b>Avg cost</b>, <b>Avg profit each</b> and <b>Per hop</b> all use those rising prices. The OSRS comparison columns work the same as for GE items.</li>
+    <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week), bought at the shop price and sold on the HCW GE. Shop prices rise with every one you buy: each purchase adds the shop's "change per" percentage of the item's base value (e.g. a shop that sells at 130% with 3% change per adds 3% of base value each time). <b>Price rise per buy</b> shows that step, <b>Shop price first → last</b> the first price and the price of the last one worth buying, and Shops with 0 stock are left out; shops with unlimited stock are counted up to 5,000 a hop. <b>Worth buying per hop</b> how many to buy before the next one would cost as much as it sells for on the HCW GE (after tax), or the stock runs out. <b>Stock</b> is how many the shop holds when full (∞ = unlimited); "Min shop stock" hides small shops. <b>Avg profit each</b> and <b>Per hop</b> use the rising prices. The OSRS comparison columns work the same as for GE items.</li>
   </ul>
 </div></main>
 
@@ -1061,7 +1062,7 @@ function finishImport(got){
 let stars = new Set(store.get("osrsp-stars", []));
 const vsort = store.get("osrsp-vsort", {W:{k:"chg", d:-1}, X:{k:"gain", d:-1}});
 if (!vsort.X || ["prem","fair","extra","impl"].includes(vsort.X.k)) vsort.X = {k:"gain", d:-1};
-if (!vsort.S || store.get("osrsp-sortv", 0) < 2) { vsort.S = {k:"avgp", d:-1}; store.set("osrsp-sortv", 2); store.set("osrsp-vsort", vsort); }
+if (!vsort.S || vsort.S.k === "avgc" || store.get("osrsp-sortv", 0) < 2) { vsort.S = {k:"avgp", d:-1}; store.set("osrsp-sortv", 2); store.set("osrsp-vsort", vsort); }
 const numv = (id, d) => { const v = $(id).value; return v === "" ? d : +v; };
 const pct = v => v == null ? '<span class="mut">—</span>' : `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${nf.format(Math.abs(v * 100))}%</span>`;
 /* ---------- which items come from skilling ----------
@@ -1162,6 +1163,7 @@ function shopRows(){
   if (!NAME2IT || NAME2IT.src !== ALL) { NAME2IT = {src: ALL, m: {}}; ALL.items.forEach(it => NAME2IT.m[norm(it.name)] = it); }
   const R = Math.max(0.01, numv("hrate2", 4)), q = norm($("hq").value), gap = numv("hgap", 0) / 100;
   const lo = numv("hlo", 0), hi = numv("hhi", Infinity), mv = numv("hvol", 0), onlyStar = $("hstar").checked, onlySkill = $("hskill").checked, mine = $("hmine").checked;
+  const minStock = numv("hstock", 0);
   const best = {}, hidden = [];
   for (const sh of SHOPS) {
     if (!sh.k) continue;   // 0 or unknown stock
@@ -1178,6 +1180,7 @@ function shopRows(){
     if (sh.p > hi) { why(`shop price ${fm(sh.p)} is over your maximum of ${fm(hi)}`); continue; }
     const hv = (HD.highPriceVolume || 0) + (HD.lowPriceVolume || 0);
     if (hv < mv) { why(`only ${fm(hv)} HCW trades in 24h (minimum ${fm(mv)})`); continue; }
+    if (minStock && sh.k >= 0 && sh.k < minStock) { why(`shop stock is only ${fm(sh.k)} (minimum ${fm(minStock)})`); continue; }
     if (onlyStar && !stars.has(it.id)) { why("not starred"); continue; }
     if (onlySkill && !skillSrc(it.name)) { why("not marked as a skilling item"); continue; }
     if (mine && !ROW_BY_PROD[it.name] && !NEEDED_N.has(norm(it.name))) { why("not part of your Herblore/Crafting methods"); continue; }
@@ -1227,8 +1230,8 @@ const SCOLS = [
   {k:"name", t:"Item", v:x => x.name, h:x => itemCell(x, `<span class="shop">${esc(x.shop)}${x.loc ? " · " + esc(x.loc) : ""}${x.more ? ` · +${x.more} more shop${x.more > 1 ? "s" : ""}` : ""}</span>`)},
   {k:"sp", t:"Shop price<br>first → last", v:x => x.sp, h:x => x.last > x.sp ? `${fm(x.sp)} → ${fm(x.last)}` : fm(x.sp)},
   {k:"step", t:"Price rise<br>per buy", v:x => x.step, h:x => x.step ? "+" + (x.step < 1 ? x.step.toFixed(2) : x.step < 10 ? nf1.format(x.step) : fm(x.step)) : '<span class="mut">none</span>'},
-  {k:"nbuy", t:"Worth buying<br>per hop", v:x => x.nbuy, h:x => `${fm(x.nbuy)} <span class="mut">of ${x.stock < 0 ? "∞" : fm(x.stock)}</span>`},
-  {k:"avgc", t:"Avg cost<br>each", v:x => x.avgc, h:x => x.avgc == null ? "—" : fm(x.avgc)},
+  {k:"stock", t:"Stock", v:x => x.stock < 0 ? Infinity : x.stock, h:x => x.stock < 0 ? "∞" : fm(x.stock)},
+  {k:"nbuy", t:"Worth buying<br>per hop", v:x => x.nbuy, h:x => fm(x.nbuy)},
   {k:"avgp", t:"Avg profit each<br>(HCW gp)", v:x => x.avgp, h:x => sgn(x.avgp)},
   {k:"hopH", t:"Per hop<br>(HCW gp)", v:x => x.hop, h:x => sgn(x.hop, short)},
   {k:"hop", t:"Per hop<br>(OSRS gp)", v:x => x.hopO, h:x => sgn(x.hopO, short)},
@@ -1351,7 +1354,7 @@ function renderView(){
   }
   store.set("osrsp-views", Object.fromEntries(VIEW_INPUTS.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value])));
 }
-const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar"];
+const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock"];
 { const sv = store.get("osrsp-views", {}); VIEW_INPUTS.forEach(id => { if (sv[id] == null || (id === "hrate2" && String(sv[id]) === "10")) return; if ($(id).type === "checkbox") $(id).checked = sv[id]; else $(id).value = sv[id]; }); }
 function hmodeSet(m){
   HMODE = m; store.set("osrsp-hmode", m);
@@ -1360,7 +1363,7 @@ function hmodeSet(m){
   $("hgapL").textContent = shop ? "Min profit over shop price (%)" : "Min gain vs OSRS price (%)";
   $("hloL").textContent = shop ? "Min shop price" : "Min OSRS price";
   $("hhiL").textContent = shop ? "Max shop price" : "Max OSRS price";
-  $("hdirW").hidden = shop;
+  $("hdirW").hidden = shop; $("hstockW").hidden = !shop;
   if (shop && VIEWS[TAB]) loadShops(false);
   if (VIEWS[TAB]) renderView();
 }
