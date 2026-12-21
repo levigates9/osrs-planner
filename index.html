@@ -112,6 +112,9 @@ a{color:var(--craft)}
 .seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
 .seg button[aria-pressed=true]{background:linear-gradient(#6b5a41,#4d3f2c);color:var(--gold);border-color:#1f1912}
 .shop{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
+.info{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--muted);font-size:11px;font-weight:700;color:var(--muted);cursor:help;position:relative;vertical-align:1px;margin-left:2px}
+.info:hover,.info:focus{color:var(--ink);border-color:var(--ink);outline:none}
+#hint{position:fixed;display:none;width:min(320px,calc(100vw - 24px));white-space:normal;text-align:left;font-size:14px;font-weight:400;line-height:1.45;color:#f3e8cf;background:var(--frame);border:1px solid #1f1912;border-radius:6px;padding:10px 12px;box-shadow:0 4px 14px #0006;z-index:50;pointer-events:none}
 .tag.sk{color:var(--herb);cursor:help;white-space:nowrap}
 tr.hid td{text-align:left;white-space:normal;background:var(--bg);font-size:14px;color:var(--muted);position:static}
 tr.hid ul{margin:6px 0 0;padding-left:20px}tr.hid li{margin:3px 0}tr.hid b{color:var(--ink)}
@@ -146,6 +149,7 @@ footer{font-size:13px;color:var(--muted)}
   </div>
 </div>
 <div class="wrap tabsrow"><nav class="tabs" id="tabs" role="tablist" aria-label="Skill"></nav><span class="rev" title="Version of this page. It goes up by one with every update published to the site.">rev. 1.2</span></div></header>
+<div id="hint" role="tooltip"></div>
 
 <section class="band controls" aria-label="Filters" data-view="skill">
   <label class="wide">Search item or ingredient<input id="q" type="search" placeholder="e.g. prayer, d'hide, snape grass" autocomplete="off"></label>
@@ -1230,8 +1234,9 @@ const SCOLS = [
   {k:"name", t:"Item", v:x => x.name, h:x => itemCell(x, `<span class="shop">${esc(x.shop)}${x.loc ? " · " + esc(x.loc) : ""}${x.more ? ` · +${x.more} more shop${x.more > 1 ? "s" : ""}` : ""}</span>`)},
   {k:"sp", t:"Shop price<br>first → last", v:x => x.sp, h:x => x.last > x.sp ? `${fm(x.sp)} → ${fm(x.last)}` : fm(x.sp)},
   {k:"step", t:"Price rise<br>per buy", v:x => x.step, h:x => x.step ? "+" + (x.step < 1 ? x.step.toFixed(2) : x.step < 10 ? nf1.format(x.step) : fm(x.step)) : '<span class="mut">none</span>'},
+  {k:"nbuy", t:"Worth buying<br>per hop", v:x => x.nbuy, h:x => fm(x.nbuy),
+   tip:"How many to buy from a full shop before you hop worlds. Every one you buy raises the shop's price (see Price rise per buy). The page keeps counting purchases while the next one still costs less than it sells for on the HCW GE after the 2% GE tax, and stops when it would cost the same or more, or when the shop runs out. Unlimited shops are capped at 5,000."},
   {k:"stock", t:"Stock", v:x => x.stock < 0 ? Infinity : x.stock, h:x => x.stock < 0 ? "∞" : fm(x.stock)},
-  {k:"nbuy", t:"Worth buying<br>per hop", v:x => x.nbuy, h:x => fm(x.nbuy)},
   {k:"avgp", t:"Avg profit each<br>(HCW gp)", v:x => x.avgp, h:x => sgn(x.avgp)},
   {k:"hopH", t:"Per hop<br>(HCW gp)", v:x => x.hop, h:x => sgn(x.hop, short)},
   {k:"hop", t:"Per hop<br>(OSRS gp)", v:x => x.hopO, h:x => sgn(x.hopO, short)},
@@ -1245,11 +1250,23 @@ const SCOLS = [
   {k:"lim", t:"Buy<br>limit", v:x => x.lim, h:x => fm(x.lim)},
   {k:"ha", t:"High<br>alch", v:x => x.ha, h:x => fm(x.ha)}];
 
+function showHint(el){
+  const h = $("hint"); h.textContent = el.dataset.tip; h.style.display = "block";
+  const r = el.getBoundingClientRect(), w = h.offsetWidth;
+  h.style.left = Math.max(12, Math.min(r.right - w + 10, innerWidth - w - 12)) + "px";
+  h.style.top = Math.min(r.bottom + 8, innerHeight - h.offsetHeight - 12) + "px";
+}
+const hideHint = () => { $("hint").style.display = "none"; };
+document.addEventListener("mouseover", e => { const i = e.target.closest && e.target.closest(".info"); if (i) showHint(i); });
+document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest(".info")) hideHint(); });
+document.addEventListener("focusin", e => { if (e.target.classList && e.target.classList.contains("info")) showHint(e.target); });
+document.addEventListener("focusout", e => { if (e.target.classList && e.target.classList.contains("info")) hideHint(); });
+addEventListener("scroll", hideHint, true);
 function viewTable(key, cols, rows, head, body, empty){
   const st = vsort[key], col = cols.find(c => c.k === st.k) || cols[1];
   rows.sort((a, b) => { let x = col.v(a), y = col.v(b); if (col.abs) { x = x == null ? null : Math.abs(x); y = y == null ? null : Math.abs(y); }
     if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * st.d; });
-  $(head).innerHTML = cols.map(c => `<th data-k="${c.k}" class="${st.k === c.k ? "sorted" : ""}">${c.t}${st.k === c.k ? ` <span class="ar">${st.d < 0 ? "▼" : "▲"}</span>` : ""}</th>`).join("");
+  $(head).innerHTML = cols.map(c => `<th data-k="${c.k}" class="${st.k === c.k ? "sorted" : ""}"${c.tip ? ` title="${esc(c.tip)}"` : ""}>${c.t}${c.tip ? ` <span class="info" tabindex="0" role="button" aria-label="How this is worked out" data-tip="${esc(c.tip)}">?</span>` : ""}${st.k === c.k ? ` <span class="ar">${st.d < 0 ? "▼" : "▲"}</span>` : ""}</th>`).join("");
   const shown = rows.slice(0, MAX_ROWS);
   $(head).closest("table").querySelector("tbody").innerHTML = shown.map(x => `<tr>${cols.map(c => `<td>${c.h(x)}</td>`).join("")}</tr>`).join("")
     || `<tr><td colspan="${cols.length}" style="text-align:left;padding:18px;white-space:normal">${empty}</td></tr>`;
@@ -1371,6 +1388,7 @@ document.querySelectorAll("[data-hmode]").forEach(b => b.addEventListener("click
 $("useBond").addEventListener("click", () => { if (bondRate) { $("hrate2").value = +bondRate.toFixed(2); renderView(); } });
 VIEW_INPUTS.forEach(id => $(id).addEventListener($(id).tagName === "SELECT" || $(id).type === "checkbox" ? "change" : "input", renderView));
 [["whead","W"],["hhead","X"]].forEach(([h, key0]) => $(h).addEventListener("click", e => {
+  if (e.target.closest(".info")) { showHint(e.target.closest(".info")); return; }   // the ? explains the column; it doesn't sort
   const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k;
   const key = key0 === "X" && HMODE === "shop" ? "S" : key0;
   if (vsort[key].k === k) vsort[key].d = -vsort[key].d; else vsort[key] = {k, d: k === "name" ? 1 : -1};
