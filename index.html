@@ -113,6 +113,14 @@ a{color:var(--craft)}
 .seg{display:flex;gap:0;align-self:end}.seg button{flex:1;border-radius:0;box-shadow:none;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font-weight:600}
 .seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
 .seg button[aria-pressed=true]{background:linear-gradient(#6b5a41,#4d3f2c);color:var(--gold);border-color:#1f1912}
+.teles{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0 14px}
+.teles summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:15px}
+.teles h3{font:600 14px/1.3 "IBM Plex Sans",sans-serif;margin:12px 0 4px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tset{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px;align-items:end}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px;padding-bottom:10px}
+.tgrid .check{min-height:36px;font-size:14px!important}
+button.mini{min-height:30px;padding:0 10px;font-size:13px}
+.tpn{display:block;white-space:normal;min-width:170px;text-align:left}.tpn+.shop{text-align:left}
 .shop{display:block;font-size:12.5px;color:var(--muted);font-weight:400;overflow-wrap:anywhere;word-break:break-word}
 .meth .nm{overflow-wrap:anywhere}
 .info{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--muted);font-size:11px;font-weight:700;color:var(--muted);cursor:help;position:relative;vertical-align:1px;margin-left:2px}
@@ -267,12 +275,17 @@ footer{font-size:13px;color:var(--muted)}
     <option value="sell">24h avg sell price (what sellers got)</option>
     <option value="low">Lower of the two (safest)</option></select></label>
   <label id="hrestW" hidden><span id="hrestL">Max restock per item (minutes)</span><input id="hrest" type="number" min="0" step="5" inputmode="numeric" placeholder="Any (e.g. 60 = 1 hour)"></label>
+  <label id="htpW" hidden>Max run from a teleport (seconds)<input id="htp" type="number" min="0" step="10" inputmode="numeric" placeholder="Any (e.g. 60)"></label>
   <label id="hstockW" hidden>Min shop stock<input id="hstock" type="number" min="0" step="1" value="0" inputmode="numeric" placeholder="Any"></label>
   <label class="check"><input id="hskill" type="checkbox"> Only skilling items (✱)</label>
   <label class="check"><input id="hstack" type="checkbox"> Only stackable items (▣)</label>
   <label class="check" id="hwildW" hidden><input id="hwild" type="checkbox" checked> Hide Wilderness spawns</label>
   <label class="check"><input id="hmine" type="checkbox"> Only items from my Herblore/Crafting methods</label>
   <label class="check"><input id="hstar" type="checkbox"> Only my starred items</label>
+  <details class="teles" id="teleBox" hidden><summary>Teleports I can use <span id="teleCount" class="mut"></span></summary>
+    <div class="tset"><label>My HCW Magic level<input id="tmag" type="number" min="1" max="99" inputmode="numeric" placeholder="Any"></label>
+      <label class="check"><input id="twild" type="checkbox" checked> Skip teleports that land in the Wilderness</label></div>
+    <div id="teleList"></div></details>
 </section>
 <main class="band" data-view="hcw" hidden><div class="wrap">
   <div class="tablehead"><h2 id="htitle">Hardcore Worlds vs main game</h2><span id="hcount"></span></div>
@@ -288,6 +301,7 @@ footer{font-size:13px;color:var(--muted)}
     <li>HCW prices: <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a> (Hardcore Worlds feed). HCW markets are young and thin, so keep the trade-count filter on.</li>
     <li><b>Ground spawns</b> lists tradeable items from the OSRS Wiki's "Item spawn" page. Each item's own Wiki page gives its <b>respawn time</b> and <b>spawn spots</b> (loaded once a week). Spawns are free, so <b>profit each</b> is the whole HCW sell price minus the 2% GE tax, converted at your swap rate. <b>Max per hour</b> is an upper limit for one world if you stood at every spot as it respawned. Spots marked ☠ are in the Wilderness, which is deadly on a one-life account; they're hidden by default.</li>
     <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week; shops with 0 stock are left out). <b>Profit each</b> = the HCW price you pick (24h average buy price by default, or the 24h average sell price, or the lower of the two) − 2% GE tax − what you paid the shop, and only that profit is converted at your swap rate: buy for 100, sell for 130 → about 27 HCW gp after tax, × 4 ≈ 108 OSRS gp. Shop prices rise with every one you buy (each purchase adds the shop's "change per" percentage of the item's base value), so <b>Shop price first → last</b> shows the first price and the last one worth paying, and <b>Worth buying per hop</b> stops once the next one would cost as much as it sells for. <b>Restock per item</b> is how long the shop takes to bring back one item (shops refill one at a time, and each world's shop restocks on its own); "Max restock per item" hides slow ones. <b>HCW traded 24h</b> shows bought / sold so you can see whether the market can take what you'd bring. Hover the ? on a column for details, or a sell price to see both the buy and sell averages; the "HCW price chart" link opens the Wiki's chart for that item.</li>
+    <li><b>Closest teleport</b> (Shop &amp; hop and Ground spawns) picks the teleport that lands nearest the shop or spawn spot, out of the ones ticked under "Teleports I can use": every Standard, Ancient, Lunar and Arceuus teleport spell plus Minigame Teleport (landing spots from each spell's Wiki page), and jewellery, tablets, portals and other items (from the Wiki's teleport location lists). Shop locations come from the Wiki's map data. Distance is a straight line in tiles, counting a diagonal step as 1 like the game does, and run time assumes 2 tiles a tick, so walls, rivers and stairs can make the real walk longer. Underground spots are measured to the spot above them, marked "+ stairs". Teleports that land in the Wilderness are skipped by default, and "My HCW Magic level" drops spells you can't cast yet. A <span class="tag goal">req</span> tag means a quest, diary or unlock is needed; hover it to see which. "Max run from a teleport" hides anything farther.</li>
   </ul>
 </div></main>
 
@@ -1215,6 +1229,7 @@ function shopRows(){
   const R = Math.max(0.01, numv("hrate2", 4)), q = norm($("hq").value), gap = numv("hgap", 0) / 100;
   const lo = numv("hlo", 0), hi = numv("hhi", Infinity), mv = numv("hvol", 0), onlyStar = $("hstar").checked, onlySkill = $("hskill").checked, mine = $("hmine").checked;
   const minStock = numv("hstock", 0), maxRest = $("hrest").value === "" ? Infinity : numv("hrest", Infinity) * 60;
+  const maxRun = $("htp").value === "" ? Infinity : numv("htp", Infinity);
   const best = {}, hidden = [];
   for (const sh of SHOPS) {
     if (!sh.k) continue;   // 0 or unknown stock
@@ -1244,11 +1259,13 @@ function shopRows(){
     if (onlySkill && !skillSrc(it.name)) { why("not marked as a skilling item"); continue; }
     if ($("hstack").checked && !(STACKS && STACKS.has(norm(it.name)))) { why(STACKS ? "doesn't stack" : "stackable list hasn't loaded"); continue; }
     if (mine && !ROW_BY_PROD[it.name] && !NEEDED_N.has(norm(it.name))) { why("not part of your Herblore/Crafting methods"); continue; }
+    const spts = shopPts(sh.s), tp = nearTele("s:" + sh.s, spts);
+    if (isFinite(maxRun) && PLACES && (!tp || runSec(tp.d) > maxRun)) { why(tp ? `closest teleport to ${sh.s} (${tpSrc(tp.t)} → ${tp.t.n}) is about ${dur(runSec(tp.d))} away, over your ${dur(maxRun)} limit` : `no map location for ${sh.s} on the Wiki`); continue; }
     const hc2 = hopCalc(net, sh), hop = hc2.profit;
     const avgp = hc2.n ? hop / hc2.n : null;
     const row = {...it, shop: sh.s, loc: sh.l, sp: sh.p, stock: sh.k, restSec, hc, hBuy, hSell, bVol, sVol, tx: tax(hc), each, hop, hopO: hop * R,
       step: hc2.step, nbuy: hc2.n, last: hc2.last, avgp, avgpO: avgp == null ? null : avgp * R, sellOut: hc2.sellOut, net,
-      margin: avgp == null ? null : avgp / (hc2.avg || sh.p), hv, more: 0};
+      margin: avgp == null ? null : avgp / (hc2.avg || sh.p), hv, more: 0, tp, noPts: !spts};
     const prev = best[it.id];
     if (!prev || row.hop > prev.hop) { row.more = prev ? prev.more + 1 : 0; best[it.id] = row; } else prev.more++;
   }
@@ -1290,7 +1307,7 @@ const HCOLS = [
 const dur = sec => sec == null ? "unknown" : sec < 90 ? Math.round(sec) + "s" : sec < 5400 ? Math.round(sec / 60) + " min" : sec < 172800 ? (Math.round(sec / 360) / 10) + "h" : Math.round(sec / 86400) + " days";
 /* ---------- ground spawns: items listed on the Wiki's "Item spawn" page, with respawn time and spots read from each item's page ---------- */
 let SPAWNS = null, spawnErr = null, spawnLoading = false;
-{ const c = store.get("osrsp-spawns2", null); if (c && c.rows && Date.now() - c.t < 7 * 864e5) SPAWNS = c.rows; }
+{ const c = store.get("osrsp-spawns3", null); if (c && c.rows && Date.now() - c.t < 7 * 864e5) SPAWNS = c.rows; }
 /* wikitext helpers: templates nest ({{FloorNumber|uk=1}} inside {{ItemSpawnLine|...}}), so match braces properly */
 function tplBodies(txt, name){
   const out = [], re = new RegExp("\\{\\{\\s*" + name + "\\s*(?=[|}])", "gi"); let m;
@@ -1337,7 +1354,7 @@ async function loadSpawns(force){
         if (!txt) continue;
         const lines = tplBodies(txt, "ItemSpawnLine");
         if (!lines.length) continue;   // listed, but no spawn spots on its page
-        let spots = 0, items = 0; const locs = [], wild = [];
+        let spots = 0, items = 0; const locs = [], wild = [], pts = [];
         for (const body of lines) {
           const named = {}, coords = [];
           for (const p of splitParams(body)) {
@@ -1348,18 +1365,149 @@ async function loadSpawns(force){
           }
           const loc = cleanLoc(named.loc || named.location || "");
           const w = /wilderness/i.test(loc) || /wilderness/i.test(named.leagueregion || "");
+          const mid = parseInt(named.mapid, 10) > 0 ? parseInt(named.mapid, 10) : 0;
+          if (loc && !locs.includes(loc)) locs.push(loc);
+          for (const c of coords) { const m = c.match(/^\s*(\d+)\s*,\s*(\d+)/); if (m && pts.length < 80) pts.push([+m[1], +m[2], mid, w ? 1 : 0, loc ? locs.indexOf(loc) : -1]); }
           const n = coords.length || 1;
           const q = coords.length ? coords.reduce((a, c) => a + (parseInt((c.match(/qty\s*:\s*(\d+)/i) || [])[1], 10) || 1), 0) : 1;
-          spots += n; items += q; if (loc) locs.push(loc); wild.push(w);
+          spots += n; items += q; wild.push(w);
         }
         const rts = [...txt.matchAll(/\|\s*respawn\d*\s*=\s*([^\n|}]*)/gi)].map(m => parseFloat(String(m[1]).replace(/,/g, ""))).filter(v => isFinite(v) && v > 0);
-        rows.push({i: pg.title, rt: rts.length ? Math.min(...rts) : null, n: spots, q: items, w: wild.some(Boolean), allW: wild.length > 0 && wild.every(Boolean), nl: new Set(locs).size, l: [...new Set(locs)].slice(0, 4)});
+        rows.push({i: pg.title, rt: rts.length ? Math.min(...rts) : null, n: spots, q: items, w: wild.some(Boolean), allW: wild.length > 0 && wild.every(Boolean), nl: locs.length, l: locs.slice(0, 4), lAll: locs, p: pts});
       }
     }
-    if (rows.length) { SPAWNS = rows; store.set("osrsp-spawns2", {rows, t: Date.now()}); } else spawnErr = "the Wiki returned no spawn data";
+    if (rows.length) { SPAWNS = rows; store.set("osrsp-spawns3", {rows, t: Date.now()}); } else spawnErr = "the Wiki returned no spawn data";
   } catch (e) { spawnErr = e.message || "network error"; }
   spawnLoading = false;
   if (VIEWS[TAB]) renderView();
+}
+/* ---------- teleports & places: every teleport destination with map coordinates on the OSRS Wiki
+   (spell pages mark the landing spot with {{Map}}; jewellery and other items list {{TeleportLocationLine}}),
+   plus shop locations from the Wiki's map data (Bucket:Map) ---------- */
+let PLACES = null, placeErr = null, placeLoading = false;
+{ const c = store.get("osrsp-places1", null); if (c && c.tp && c.sh && Date.now() - c.t < 7 * 864e5) PLACES = c; }
+const BOOKS = {normal: "Standard spellbook", ancient: "Ancient Magicks", lunar: "Lunar spellbook", arceuus: "Arceuus spellbook", minigame: "Minigame Teleport (grouping)", item: "Items, tablets & objects"};
+const BOOK_TAG = {ancient: "Ancient", lunar: "Lunar", arceuus: "Arceuus"};
+const wildXY = (x, y) => x >= 2944 && x <= 3391 && y >= 3525 && y <= 3967 && !(x >= 3123 && x <= 3160 && y >= 3616 && y <= 3650);   // surface Wilderness, minus the Ferox Enclave safe zone
+function mapPoint(body){
+  const parts = splitParams(body), nm = {}, pts = [];
+  for (const p of parts) { const m = p.match(/^\s*(\d{3,5})\s*,\s*(\d{3,5})/); if (m) { pts.push([+m[1], +m[2]]); continue; } const e = p.indexOf("="); if (e > 0) nm[p.slice(0, e).trim().toLowerCase()] = p.slice(e + 1).trim(); }
+  if (!pts.length && isFinite(parseInt(nm.x, 10)) && isFinite(parseInt(nm.y, 10))) pts.push([parseInt(nm.x, 10), parseInt(nm.y, 10)]);
+  if (!pts.length) return null;
+  return {x: Math.round(pts.reduce((a, p) => a + p[0], 0) / pts.length), y: Math.round(pts.reduce((a, p) => a + p[1], 0) / pts.length), m: parseInt(nm.mapid, 10) > 0 ? parseInt(nm.mapid, 10) : 0};
+}
+async function loadPlaces(force){
+  if ((PLACES && !force) || placeLoading) return;
+  placeLoading = true; placeErr = null;
+  const W = "https://oldschool.runescape.wiki/api.php?format=json&origin=*&";
+  const bq = q => getJSON(W + "action=bucket&query=" + encodeURIComponent(q)).then(j => Array.isArray(j.bucket) ? j.bucket : []);
+  try {
+    const spells = {};
+    for (const r of await bq("bucket('infobox_spell').select('page_name','spellbook','json').limit(2000).run()")) {
+      let js = {}; try { js = typeof r.json === "string" ? JSON.parse(r.json) : (r.json || {}); } catch (e) {}
+      if (!/teleport/i.test(js.type || "") && !/teleport/i.test(r.page_name)) continue;
+      if (/^(Teleother|Tele Group|Teleport to (House|Target|Boat)|Summon Boat|League)/i.test(r.page_name)) continue;   // moves other players, or has no fixed landing spot
+      const book = String(r.spellbook || "").toLowerCase();
+      spells[r.page_name] = {b: book === "all" ? "minigame" : (BOOKS[book] ? book : "normal"), lv: parseInt(js.level, 10) || 0};
+    }
+    const titles = new Set(Object.keys(spells)); let cont = "";
+    for (let k = 0; k < 10; k++) {
+      const j = await getJSON(W + "action=query&list=embeddedin&eititle=Template:TeleportLocationLine&einamespace=0&eilimit=max" + cont);
+      ((j.query && j.query.embeddedin) || []).forEach(pg => titles.add(pg.title));
+      if (!j.continue) break; cont = "&eicontinue=" + encodeURIComponent(j.continue.eicontinue);
+    }
+    const tp = [], seen = new Set(), list = [...titles];
+    const add = t => { const key = t.s + "|" + t.x + "|" + t.y; if (!seen.has(key)) { seen.add(key); tp.push(t); } };
+    for (let i = 0; i < list.length; i += 50) {
+      const j = await getJSON(W + "action=query&formatversion=2&redirects=1&prop=revisions&rvprop=content&rvslots=main&titles=" + list.slice(i, i + 50).map(encodeURIComponent).join("|"));
+      for (const pg of (j.query && j.query.pages) || []) {
+        const txt = pg.revisions && pg.revisions[0] && (pg.revisions[0].slots ? pg.revisions[0].slots.main.content : pg.revisions[0].content);
+        if (!txt) continue;
+        const sp = spells[pg.title], b = sp ? sp.b : "item", lv = sp ? sp.lv : 0;
+        const base = pg.title.replace(/\s*\((standard|arceuus)\)/i, "").replace(/\s*Teleport$/i, "").replace(/\s*Home$/i, " (home teleport)").trim() || pg.title;
+        const lines = tplBodies(txt, "TeleportLocationLine");
+        if (lines.length) {
+          for (const body of lines) {
+            const nm = {}; splitParams(body).forEach(p => { const e = p.indexOf("="); if (e > 0) nm[p.slice(0, e).trim().toLowerCase()] = p.slice(e + 1).trim(); });
+            const x = parseInt(nm.x, 10), y = parseInt(nm.y, 10); if (!isFinite(x) || !isFinite(y)) continue;
+            let n = cleanLoc(nm.name || "").replace(/^\d+\.\s*/, ""); if (n.length > 42) n = n.split(/[.,]\s/)[0];
+            const efn = nm.note ? tplBodies(nm.note, "Efn")[0] : null;
+            const note = nm.note ? cleanLoc(efn != null ? splitParams(efn)[0] : nm.note) : "";
+            add({s: pg.title, n: n || base, x, y, m: parseInt(nm.mapid, 10) > 0 ? parseInt(nm.mapid, 10) : 0, b, lv, r: note});
+          }
+        } else if (sp && b === "minigame") {   // one table row per minigame: [[Name]] || {{Map|...}}
+          for (const row of txt.split(/\n\|-/)) {
+            const mb = tplBodies(row, "Map")[0]; if (!mb) continue;
+            const pt = mapPoint(mb); if (!pt) continue;
+            const link = [...row.matchAll(/\[\[(?!File:)([^\]|]+)(?:\|[^\]]*)?\]\]/gi)][0];
+            const req = row.split("||")[3]; const r = req ? cleanLoc(req.split("\n")[0]) : "";
+            add({s: pg.title, n: link ? link[1] : "Minigame", ...pt, b, lv, r: r && r !== "N/A" ? r : ""});
+          }
+        } else if (sp) {
+          const mb = tplBodies(txt, "Map")[0]; const pt = mb && mapPoint(mb);
+          if (pt) add({s: pg.title, n: base, ...pt, b, lv, r: ""});
+        }
+      }
+    }
+    const sh = {};
+    for (let off = 0; off < 40000; off += 5000) {
+      const g = await bq(`bucket('map').select('page_name','options').limit(5000).offset(${off}).run()`);
+      for (const r of g) { try { const o = typeof r.options === "string" ? JSON.parse(r.options) : r.options; if (o && isFinite(o.x) && isFinite(o.y)) (sh[r.page_name] = sh[r.page_name] || []).push([Math.round(o.x), Math.round(o.y), o.mapID > 0 ? o.mapID : 0]); } catch (e) {} }
+      if (g.length < 5000) break;
+    }
+    if (tp.length) { PLACES = {tp, sh, t: Date.now()}; store.set("osrsp-places1", PLACES); TPC = null; } else placeErr = "the Wiki returned no teleport data";
+  } catch (e) { placeErr = e.message || "network error"; }
+  placeLoading = false;
+  teleBoxRender();
+  if (VIEWS[TAB]) renderView();
+}
+let teleOff = new Set(store.get("osrsp-tele-off", [])), TPC = null;
+function teleList(){
+  const mag = $("tmag").value === "" ? 99 : numv("tmag", 99), noW = $("twild").checked;
+  const key = [PLACES.t, mag, noW, [...teleOff].sort().join("~")].join("|");
+  if (TPC && TPC.key === key) return TPC;
+  const list = PLACES.tp.filter(t => !teleOff.has("b:" + t.b) && !(t.b === "item" && teleOff.has("s:" + t.s)) && !(t.lv && t.lv > mag) && !(noW && wildXY(t.x, t.y)));
+  return (TPC = {key, list, memo: new Map()});
+}
+/* nearest teleport to any of the points [x, y, mapID]: tiles counted the way the game walks (diagonals count as 1 step) */
+function nearTele(key, pts){
+  if (!PLACES || !pts || !pts.length) return null;
+  const C = teleList(); if (C.memo.has(key)) return C.memo.get(key);
+  let best = null;
+  for (const p of pts) for (const t of C.list) {
+    if ((p[2] >= 10000 || t.m >= 10000) && p[2] !== t.m) continue;   // instanced areas reuse coordinates
+    // underground areas sit 6,400 tiles north of the surface above them; a surface teleport is measured to the spot above
+    const pu = p[1] >= 6400, tu = t.y >= 6400, under = pu !== tu;
+    const d = Math.max(Math.abs(p[0] - t.x), Math.abs((pu && !tu ? p[1] - 6400 : p[1]) - (tu && !pu ? t.y - 6400 : t.y)));
+    const rank = d + (under ? 20 : 0);   // allow ~20 tiles for finding the way up or down
+    if (!best || rank < best.rank) best = {d, rank, t, p, under};
+  }
+  if (best) best.alt = C.list.filter(t => t !== best.t && Math.max(Math.abs(t.x - best.t.x), Math.abs(t.y - best.t.y)) <= 4).map(t => t.s);
+  C.memo.set(key, best);
+  return best;
+}
+const shopPts = name => PLACES && (PLACES.sh[name] || PLACES.sh[name.replace(/\.$/, "")] || PLACES.sh[name + "."]) || null;
+const runSec = d => Math.round(d * 0.3);   // running: 2 tiles per 0.6s tick
+const tpSrc = t => t.s + (BOOK_TAG[t.b] ? ` (${BOOK_TAG[t.b]})` : "");
+function tpCell(x, what){
+  if (!PLACES) return `<span class="mut">${placeErr ? "teleports didn't load" : "loading…"}</span>`;
+  if (!x.tp) return `<span class="mut">${x.noPts ? "no map location on the Wiki" : "none of your teleports"}</span>`;
+  const {t, d} = x.tp, far = d > 250;
+  const tip = `${tpSrc(t)} → ${t.n} lands about ${fm(d)} tiles (≈${dur(runSec(d))} running) from the ${what}${x.tpLoc ? " at " + x.tpLoc : ""}.${x.tp.under ? " One of them is underground, so this is measured to the spot directly above or below; finding the stairs or entrance adds to it." : ""}${t.r ? " Needs: " + t.r : ""}${x.tp.alt.length ? " Also lands there: " + [...new Set(x.tp.alt)].slice(0, 6).join(", ") + "." : ""} Straight-line distance, so walls, rivers and stairs can make the real walk longer.`;
+  return `<span class="tpn" title="${esc(tip)}"><b>${esc(tpSrc(t))}</b> → ${esc(t.n)}${t.r ? ` <span class="tag goal" title="${esc(t.r)}">req</span>` : ""}</span><span class="shop">${far ? "far: " : ""}~${fm(d)} tiles · ~${dur(runSec(d))} run${x.tp.under ? " + stairs" : ""}${x.tpLoc ? " · to " + esc(x.tpLoc) : ""}</span>`;
+}
+const TP_TIP = "The teleport that lands closest to it, out of the ones ticked under 'Teleports I can use' (every spellbook plus jewellery, tablets and other items, from the OSRS Wiki). Distance is a straight line in tiles, counting diagonal steps as 1 like the game does, and run time assumes 2 tiles a tick. Walls, rivers and stairs can make the real walk longer. Hover a teleport for any quest or diary it needs.";
+function teleBoxRender(){
+  const box = $("teleList"); if (!box) return;
+  if (!PLACES) { box.innerHTML = `<p class="mut">${placeErr ? "Couldn't load teleports (" + esc(placeErr) + ")." : "Loading teleports from the OSRS Wiki…"}</p>`; $("teleCount").textContent = ""; return; }
+  const count = k => PLACES.tp.filter(t => k.startsWith("b:") ? t.b === k.slice(2) : t.b === "item" && t.s === k.slice(2)).length;
+  const cb = (k, label) => `<label class="check"><input type="checkbox" data-tk="${esc(k)}"${teleOff.has(k) ? "" : " checked"}> ${esc(label)} <span class="mut">(${count(k)})</span></label>`;
+  const items = [...new Set(PLACES.tp.filter(t => t.b === "item").map(t => t.s))].sort((a, b) => a.localeCompare(b));
+  box.innerHTML = `<h3>Spellbooks</h3><div class="tgrid">${["normal","ancient","lunar","arceuus","minigame"].map(b => cb("b:" + b, BOOKS[b])).join("")}</div>
+    <h3>Items, tablets &amp; objects <button type="button" class="mini" data-tall="1">All</button> <button type="button" class="mini" data-tall="0">None</button></h3>
+    <div class="tgrid"${teleOff.has("b:item") ? ' style="opacity:.5"' : ""}>${cb("b:item", "Use item teleports at all")}${items.map(s => cb("s:" + s, s)).join("")}</div>`;
+  const on = teleList().list.length;
+  $("teleCount").textContent = `· ${fm(on)} of ${fm(PLACES.tp.length)} destinations on`;
 }
 function spawnRows(){
   if (!ALL || !HC || !HC.latest || !SPAWNS) return null;
@@ -1367,6 +1515,7 @@ function spawnRows(){
   const R = Math.max(0.01, numv("hrate2", 4)), q = norm($("hq").value);
   const lo = numv("hlo", 0), hi = numv("hhi", Infinity), mv = numv("hvol", 0), onlyStar = $("hstar").checked, onlySkill = $("hskill").checked;
   const maxRest = $("hrest").value === "" ? Infinity : numv("hrest", Infinity) * 60, noWild = $("hwild").checked, pick = $("hsell").value;
+  const maxRun = $("htp").value === "" ? Infinity : numv("htp", Infinity);
   const out = [], hidden = [];
   for (const sp of SPAWNS) {
     if (q && !norm(sp.i).includes(q)) continue;
@@ -1388,7 +1537,10 @@ function spawnRows(){
     if (onlyStar && !stars.has(it.id)) { why("not starred"); continue; }
     if (onlySkill && !skillSrc(it.name)) { why("not marked as a skilling item"); continue; }
     if ($("hstack").checked && !(STACKS && STACKS.has(norm(it.name)))) { why(STACKS ? "doesn't stack" : "stackable list hasn't loaded"); continue; }
-    out.push({...it, rs, spots: sp.n, nl: sp.nl || sp.l.length, qty: sp.q || sp.n, wild: sp.w, allW: sp.allW, locs: sp.l, hc, hBuy, hSell, bVol, sVol, prof, profO: prof * R,
+    const pts = (sp.p || []).filter(p => !(noWild && p[3]));
+    const tp = nearTele("g:" + sp.i + (noWild ? "!w" : ""), pts), tpLoc = tp && tp.p[4] >= 0 && sp.lAll ? sp.lAll[tp.p[4]] : "";
+    if (isFinite(maxRun) && PLACES && (!tp || runSec(tp.d) > maxRun)) { why(tp ? `closest teleport (${tpSrc(tp.t)} → ${tp.t.n}) is about ${dur(runSec(tp.d))} away, over your ${dur(maxRun)} limit` : "no teleport location to measure from"); continue; }
+    out.push({...it, tp, tpLoc, noPts: !pts.length, rs, spots: sp.n, nl: sp.nl || sp.l.length, qty: sp.q || sp.n, wild: sp.w, allW: sp.allW, locs: sp.l, hc, hBuy, hSell, bVol, sVol, prof, profO: prof * R,
       perHr: rs ? prof * R * (sp.q || sp.n) * 3600 / rs : null});
   }
   return {rows: out, hidden};
@@ -1406,6 +1558,7 @@ const GCOLS = [
   {k:"profO", t:"Profit each<br>(OSRS gp)", v:x => x.profO, h:x => sgn(x.profO)},
   {k:"perHr", t:"Max per hour<br>(OSRS gp)", v:x => x.perHr, h:x => x.perHr == null ? "—" : sgn(x.perHr, short),
    tip:"Profit each × items from every spot × respawns per hour, as if you stood at every spot the moment it respawned, in one world. An upper limit only: walking between spots, banking and other players take it down a lot."},
+  {k:"tp", t:"Closest<br>teleport", v:x => x.tp ? x.tp.rank : null, h:x => tpCell(x, "nearest spawn spot"), tip:TP_TIP},
   {k:"trades", t:"HCW traded 24h<br>bought / sold", v:x => (x.bVol || 0) + (x.sVol || 0), h:x => `${fm(x.bVol)} / ${fm(x.sVol)}`,
    tip:"How many changed hands in Hardcore Worlds in the last 24 hours. If this is small, the market can't take many."}];
 
@@ -1425,6 +1578,7 @@ const SCOLS = [
   {k:"nbuy", t:"Worth buying<br>per hop", v:x => x.nbuy, h:x => fm(x.nbuy),
    tip:"How many to buy from a full shop before you hop worlds. Every one you buy raises the shop's price. The page keeps counting while the next one still costs less than the HCW sell price after the 2% GE tax, and stops when it would cost the same or more, or when the shop runs out. Unlimited shops are capped at 5,000."},
   {k:"hop", t:"Profit per hop<br>(OSRS gp)", v:x => x.hopO, h:x => sgn(x.hopO, short)},
+  {k:"tp", t:"Closest<br>teleport", v:x => x.tp ? x.tp.rank : null, h:x => tpCell(x, "shop"), tip:TP_TIP},
   {k:"trades", t:"HCW traded 24h<br>bought / sold", v:x => (x.bVol || 0) + (x.sVol || 0), h:x => `${fm(x.bVol)} / ${fm(x.sVol)}`,
    tip:"How many changed hands in Hardcore Worlds in the last 24 hours: bought by players at the buy price / sold by players at the sell price. If this is small, the market can't take a full shop's worth."}];
 
@@ -1528,6 +1682,7 @@ function renderView(){
     hiddenNote("W", res.hidden, WCOLS.length);
     $("wcount").textContent = `${rows.length} items${rows.length > n ? `, showing the first ${n}` : ""}`;
   } else if (HMODE === "spawn") {
+    if (!PLACES && !placeErr) loadPlaces(false);
     const R = Math.max(0.01, numv("hrate2", 4));
     $("htitle").textContent = "Ground spawns: pick up for free, sell on the HCW GE";
     $("hlede").textContent = `Items that spawn on the ground cost nothing, so everything they sell for in HCW (after the 2% GE tax) is profit, then converted at 1 : ${nf1.format(R)}. Hardcore Worlds has one life: Wilderness spawns are hidden unless you untick "Hide Wilderness spawns".`;
@@ -1538,6 +1693,7 @@ function renderView(){
     hiddenNote("G", res.hidden, GCOLS.length);
     $("hcount").textContent = `${res.rows.length} items${res.rows.length > n ? `, showing the first ${n}` : ""} · ${fm(SPAWNS.length)} spawn items`;
   } else if (HMODE === "shop") {
+    if (!PLACES && !placeErr) loadPlaces(false);
     const R = Math.max(0.01, numv("hrate2", 4));
     $("htitle").textContent = "Shop & hop: buy from NPC shops, sell on the HCW GE";
     $("hlede").textContent = `NPC shops charge the same coins in every world, but HCW gold swaps 1 : ${nf1.format(R)} for OSRS gold (1M HCW = ${short(1e6 * R)} OSRS). Profit is the HCW price you pick minus the GE tax and what you paid the shop; only that profit is converted to OSRS gold. Check "HCW traded 24h": a handful of trades a day can't take a full shop's worth.`;
@@ -1560,7 +1716,7 @@ function renderView(){
   }
   store.set("osrsp-views", Object.fromEntries(VIEW_INPUTS.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value])));
 }
-const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack","hsell","hrest","hwild"];
+const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack","hsell","hrest","hwild","htp","tmag","twild"];
 { const sv = store.get("osrsp-views", {}); VIEW_INPUTS.forEach(id => { if (sv[id] == null || (id === "hrate2" && String(sv[id]) === "10")) return; if ($(id).type === "checkbox") $(id).checked = sv[id]; else $(id).value = sv[id]; }); }
 function hmodeSet(m){
   HMODE = m; store.set("osrsp-hmode", m);
@@ -1571,19 +1727,32 @@ function hmodeSet(m){
   $("hhiL").textContent = shop ? "Max shop price" : spawn ? "Max HCW price" : "Max OSRS price";
   $("hrestL").textContent = spawn ? "Max respawn time (minutes)" : "Max restock per item (minutes)";
   $("hdirW").hidden = shop || spawn; $("hgapW").hidden = spawn; $("hstockW").hidden = !shop; $("hsellW").hidden = !(shop || spawn);
-  $("hrestW").hidden = !(shop || spawn); $("hwildW").hidden = !spawn;
+  $("hrestW").hidden = !(shop || spawn); $("hwildW").hidden = !spawn; $("htpW").hidden = $("teleBox").hidden = !(shop || spawn);
+  if ((shop || spawn) && VIEWS[TAB]) { loadPlaces(false); teleBoxRender(); }
   if (shop && VIEWS[TAB]) loadShops(false);
   if (spawn && VIEWS[TAB]) loadSpawns(false);
   if (VIEWS[TAB]) renderView();
 }
 document.querySelectorAll("[data-hmode]").forEach(b => b.addEventListener("click", () => hmodeSet(b.dataset.hmode)));
+$("teleBox").addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.tk; if (k) { e.target.checked ? teleOff.delete(k) : teleOff.add(k); store.set("osrsp-tele-off", [...teleOff]); }
+  teleBoxRender(); renderView();
+});
+$("teleBox").addEventListener("click", e => {
+  const b = e.target.closest("[data-tall]"); if (!b || !PLACES) return;
+  const keys = [...new Set(PLACES.tp.filter(t => t.b === "item").map(t => "s:" + t.s))];
+  keys.forEach(k => b.dataset.tall === "1" ? teleOff.delete(k) : teleOff.add(k));
+  if (b.dataset.tall === "1") teleOff.delete("b:item");
+  store.set("osrsp-tele-off", [...teleOff]); teleBoxRender(); renderView();
+});
+["tmag","twild"].forEach(id => $(id).addEventListener(id === "twild" ? "change" : "input", () => teleBoxRender()));
 $("useBond").addEventListener("click", () => { if (bondRate) { $("hrate2").value = +bondRate.toFixed(2); renderView(); } });
 VIEW_INPUTS.forEach(id => $(id).addEventListener($(id).tagName === "SELECT" || $(id).type === "checkbox" ? "change" : "input", renderView));
 [["whead","W"],["hhead","X"]].forEach(([h, key0]) => $(h).addEventListener("click", e => {
   if (e.target.closest(".info")) { showHint(e.target.closest(".info")); return; }   // the ? explains the column; it doesn't sort
   const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k;
   const key = key0 === "X" && HMODE === "shop" ? "S" : key0 === "X" && HMODE === "spawn" ? "G" : key0;
-  if (vsort[key].k === k) vsort[key].d = -vsort[key].d; else vsort[key] = {k, d: k === "name" ? 1 : -1};
+  if (vsort[key].k === k) vsort[key].d = -vsort[key].d; else vsort[key] = {k, d: k === "name" || k === "tp" ? 1 : -1};
   store.set("osrsp-vsort", vsort); renderView();
 }));
 ["wbody","hbody"].forEach(b => $(b).addEventListener("click", e => {
