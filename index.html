@@ -250,6 +250,10 @@ footer{font-size:13px;color:var(--muted)}
   <label><span id="hloL">Min OSRS price</span><input id="hlo" type="number" min="0" step="100" value="100" inputmode="numeric"></label>
   <label><span id="hhiL">Max OSRS price</span><input id="hhi" type="number" min="0" step="100000" value="5000000" inputmode="numeric" placeholder="No limit"></label>
   <label>Min HCW trades in 24h<input id="hvol" type="number" min="0" step="5" value="20" inputmode="numeric"></label>
+  <label id="hsellW" class="wide" hidden>Profit uses which HCW price<select id="hsell">
+    <option value="buy">24h avg buy price (what buyers paid)</option>
+    <option value="sell">24h avg sell price (what sellers got)</option>
+    <option value="low">Lower of the two (safest)</option></select></label>
   <label id="hstockW" hidden>Min shop stock<input id="hstock" type="number" min="0" step="1" value="0" inputmode="numeric" placeholder="Any"></label>
   <label class="check"><input id="hskill" type="checkbox"> Only skilling items (✱)</label>
   <label class="check"><input id="hstack" type="checkbox"> Only stackable items (▣)</label>
@@ -268,7 +272,7 @@ footer{font-size:13px;color:var(--muted)}
     <li><span class="tag stk">▣ stacks</span> marks stackable items: any number take one inventory slot, so you're not limited to 27 per trip. Taken from the OSRS Wiki's "Stackable items" category, loaded once a week.</li>
     <li><span class="tag sk">✱ Skill</span> marks items you can get by skilling: anything with a recipe on the OSRS Wiki (crafted, fletched, smithed, cooked, mixed…, loaded from the Wiki once a week) and raw resources like ores, logs, raw fish, grimy herbs and hunter catches. Hover it to see what it's made from; a few recipes use boss drops as ingredients (e.g. assembling an item from a rare drop), so check before counting on it.</li>
     <li>HCW prices: <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a> (Hardcore Worlds feed). HCW markets are young and thin, so keep the trade-count filter on.</li>
-    <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week), bought at the shop price and sold on the HCW GE. <b>Profit</b> = HCW 24-hour average buy price − 2% GE tax − shop price, and only that profit is converted at your swap rate (buy for 100, sell for 130: about 27 HCW gp after tax, × 4 ≈ 108 OSRS gp). Shop prices rise with every one you buy: each purchase adds the shop's "change per" percentage of the item's base value (e.g. a shop that sells at 130% with 3% change per adds 3% of base value each time). <b>Price rise per buy</b> shows that step, <b>Shop price first → last</b> the first price and the price of the last one worth buying, and Shops with 0 stock are left out; shops with unlimited stock are counted up to 5,000 a hop. <b>Worth buying per hop</b> how many to buy before the next one would cost as much as it sells for on the HCW GE (after tax), or the stock runs out. <b>Stock</b> is how many the shop holds when full (∞ = unlimited); "Min shop stock" hides small shops. <b>Avg profit each</b> and <b>Per hop</b> use the rising prices. The OSRS comparison columns work the same as for GE items.</li>
+    <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week; shops with 0 stock are left out). <b>Profit each</b> = the HCW price you pick (24h average buy price by default, or the 24h average sell price, or the lower of the two) − 2% GE tax − what you paid the shop, and only that profit is converted at your swap rate: buy for 100, sell for 130 → about 27 HCW gp after tax, × 4 ≈ 108 OSRS gp. Shop prices rise with every one you buy (each purchase adds the shop's "change per" percentage of the item's base value), so <b>Shop price first → last</b> shows the first price and the last one worth paying, and <b>Worth buying per hop</b> stops once the next one would cost as much as it sells for. <b>HCW traded 24h</b> shows bought / sold so you can see whether the market can take what you'd bring. Hover the ? on a column for details, or a sell price to see both the buy and sell averages; the "HCW price chart" link opens the Wiki's chart for that item.</li>
   </ul>
 </div></main>
 
@@ -1069,7 +1073,7 @@ function finishImport(got){
 let stars = new Set(store.get("osrsp-stars", []));
 const vsort = store.get("osrsp-vsort", {W:{k:"chg", d:-1}, X:{k:"gain", d:-1}});
 if (!vsort.X || ["prem","fair","extra","impl"].includes(vsort.X.k)) vsort.X = {k:"gain", d:-1};
-if (!vsort.S || ["avgc","os","val","gain","mult","ov","lim","each","eachO"].includes(vsort.S.k) || store.get("osrsp-sortv", 0) < 2) { vsort.S = {k:"avgp", d:-1}; store.set("osrsp-sortv", 2); store.set("osrsp-vsort", vsort); }
+if (!vsort.S || !["name","sp","hc","avgp","avgpO","stock","nbuy","hop","trades"].includes(vsort.S.k) || store.get("osrsp-sortv", 0) < 2) { vsort.S = {k:"avgp", d:-1}; store.set("osrsp-sortv", 2); store.set("osrsp-vsort", vsort); }
 const numv = (id, d) => { const v = $(id).value; return v === "" ? d : +v; };
 const pct = v => v == null ? '<span class="mut">—</span>' : `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${nf.format(Math.abs(v * 100))}%</span>`;
 /* ---------- which items come from skilling ----------
@@ -1203,10 +1207,15 @@ function shopRows(){
     if (!it) { why("not tradeable on the GE"); continue; }
     const OD = ALL.d24[it.id] || {}, OL = ALL.latest[it.id] || {}, HD = HC.d24[it.id] || {}, HL = HC.latest[it.id] || {};
     // what you'd sell for: the HCW 24-hour average buy price (falls back to the midpoint, then the latest buy)
-    const hc = HD.avgHighPrice ?? mid(HD.avgHighPrice, HD.avgLowPrice) ?? HL.high ?? mid(HL.high, HL.low);
+    const hBuy = HD.avgHighPrice ?? null, hSell = HD.avgLowPrice ?? null;
+    const bVol = HD.highPriceVolume || 0, sVol = HD.lowPriceVolume || 0;
+    const pick = $("hsell").value;
+    const hc = pick === "sell" ? (hSell ?? hBuy ?? HL.low ?? HL.high)
+      : pick === "low" ? ((hBuy != null && hSell != null) ? Math.min(hBuy, hSell) : (hSell ?? hBuy ?? HL.low ?? HL.high))
+      : (hBuy ?? hSell ?? HL.high ?? HL.low);
     if (!hc) { why("no Hardcore Worlds GE trades recorded yet"); continue; }
     const net = hc - tax(hc), each = net - sh.p;
-    if (each / sh.p < gap) { why(`HCW buy price ${fm(hc)} − tax ${fm(tax(hc))} − shop ${fm(sh.p)} = ${each >= 0 ? "+" : "−"}${fm(Math.abs(each))} each (${nf.format(each / sh.p * 100)}%), under your ${nf.format(gap * 100)}% minimum`); continue; }
+    if (each / sh.p < gap) { why(`HCW price used ${fm(hc)} − tax ${fm(tax(hc))} − shop ${fm(sh.p)} = ${each >= 0 ? "+" : "−"}${fm(Math.abs(each))} each (${nf.format(each / sh.p * 100)}%), under your ${nf.format(gap * 100)}% minimum`); continue; }
     if (sh.p < lo) { why(`shop price ${fm(sh.p)} is under your minimum of ${fm(lo)}`); continue; }
     if (sh.p > hi) { why(`shop price ${fm(sh.p)} is over your maximum of ${fm(hi)}`); continue; }
     const hv = (HD.highPriceVolume || 0) + (HD.lowPriceVolume || 0);
@@ -1218,7 +1227,7 @@ function shopRows(){
     if (mine && !ROW_BY_PROD[it.name] && !NEEDED_N.has(norm(it.name))) { why("not part of your Herblore/Crafting methods"); continue; }
     const hc2 = hopCalc(net, sh), hop = hc2.profit;
     const avgp = hc2.n ? hop / hc2.n : null;
-    const row = {...it, shop: sh.s, loc: sh.l, sp: sh.p, stock: sh.k, hc, tx: tax(hc), each, hop, hopO: hop * R,
+    const row = {...it, shop: sh.s, loc: sh.l, sp: sh.p, stock: sh.k, hc, hBuy, hSell, bVol, sVol, tx: tax(hc), each, hop, hopO: hop * R,
       step: hc2.step, nbuy: hc2.n, last: hc2.last, avgp, avgpO: avgp == null ? null : avgp * R, sellOut: hc2.sellOut, net,
       margin: avgp == null ? null : avgp / (hc2.avg || sh.p), hv, more: 0};
     const prev = best[it.id];
@@ -1259,23 +1268,22 @@ const HCOLS = [
   {k:"halch", t:"HCW alch", v:x => x.halch, h:x => sgn(x.halch)},
   {k:"age", t:"HCW last<br>trade", v:x => -x.last, h:x => ago(x.last)}];
 
+const SELL_LABEL = {buy: "24h avg buy price", sell: "24h avg sell price", low: "lower of 24h avg buy/sell"};
 const SCOLS = [
-  {k:"name", t:"Item", v:x => x.name, h:x => itemCell(x, `<span class="shop">${esc(x.shop)}${x.loc ? " · " + esc(x.loc) : ""}${x.more ? ` · +${x.more} more shop${x.more > 1 ? "s" : ""}` : ""}</span>`)},
-  {k:"sp", t:"Shop price<br>first → last", v:x => x.sp, h:x => x.last > x.sp ? `${fm(x.sp)} → ${fm(x.last)}` : fm(x.sp)},
-  {k:"step", t:"Price rise<br>per buy", v:x => x.step, h:x => x.step ? "+" + (x.step < 1 ? x.step.toFixed(2) : x.step < 10 ? nf1.format(x.step) : fm(x.step)) : '<span class="mut">none</span>'},
-  {k:"nbuy", t:"Worth buying<br>per hop", v:x => x.nbuy, h:x => fm(x.nbuy),
-   tip:"How many to buy from a full shop before you hop worlds. Every one you buy raises the shop's price (see Price rise per buy). The page keeps counting purchases while the next one still costs less than the HCW 24-hour average buy price after the 2% GE tax, and stops when it would cost the same or more, or when the shop runs out. Unlimited shops are capped at 5,000."},
+  {k:"name", t:"Item", v:x => x.name, h:x => itemCell(x, `<span class="shop">${esc(x.shop)}${x.loc ? " · " + esc(x.loc) : ""}${x.more ? ` · +${x.more} more shop${x.more > 1 ? "s" : ""}` : ""} · <a href="https://prices.runescape.wiki/osrs-hc/item/${x.id}" target="_blank" rel="noopener">HCW price chart</a></span>`)},
+  {k:"sp", t:"Shop price<br>first → last", v:x => x.sp, h:x => `<span title="${x.step ? "Rises about " + esc(x.step < 1 ? x.step.toFixed(2) : nf1.format(x.step)) + " gp with each one you buy" : "Price doesn't change as you buy"}">${x.last > x.sp ? `${fm(x.sp)} → ${fm(x.last)}` : fm(x.sp)}</span>`,
+   tip:"What the shop charges for the first one, and for the last one worth buying. The price rises a little with every one you buy."},
+  {k:"hc", t:"HCW<br>sell price", v:x => x.hc, h:x => `<span title="24h avg buy price ${fm(x.hBuy)} · 24h avg sell price ${fm(x.hSell)}">${fm(x.hc)}</span>`,
+   tip:"The Hardcore Worlds price the profit is based on, picked with 'Profit uses which HCW price': the 24h average buy price (what buyers paid), the 24h average sell price (what sellers got), or the lower of the two. Hover a number to see both."},
+  {k:"avgp", t:"Profit each<br>(HCW gp)", v:x => x.avgp, h:x => sgn(x.avgp),
+   tip:"HCW sell price − 2% GE tax − what you paid the shop, averaged over the ones worth buying. Only this profit is converted at the swap rate, never the whole sale price."},
+  {k:"avgpO", t:"Profit each<br>(OSRS gp)", v:x => x.avgpO, h:x => sgn(x.avgpO)},
   {k:"stock", t:"Stock", v:x => x.stock < 0 ? Infinity : x.stock, h:x => x.stock < 0 ? "∞" : fm(x.stock)},
-  {k:"avgp", t:"Avg profit each<br>(HCW gp)", v:x => x.avgp, h:x => sgn(x.avgp),
-   tip:"HCW 24-hour average buy price − 2% GE tax − what you paid the shop, averaged over the ones worth buying (shop prices rise as you buy). Only this profit is converted at the swap rate, not the whole sale price."},
-  {k:"avgpO", t:"Avg profit each<br>(OSRS gp)", v:x => x.avgpO, h:x => sgn(x.avgpO)},
-  {k:"margin", t:"Margin", v:x => x.margin, h:x => pct(x.margin)},
-  {k:"hopH", t:"Per hop<br>(HCW gp)", v:x => x.hop, h:x => sgn(x.hop, short)},
-  {k:"hop", t:"Per hop<br>(OSRS gp)", v:x => x.hopO, h:x => sgn(x.hopO, short)},
-  {k:"hc", t:"HCW 24h avg<br>buy price", v:x => x.hc, h:x => fm(x.hc)},
-  {k:"tx", t:"GE tax<br>each", v:x => x.tx, h:x => fm(x.tx)},
-  {k:"hv", t:"HCW traded<br>24h", v:x => x.hv, h:x => fm(x.hv)},
-  {k:"ha", t:"High<br>alch", v:x => x.ha, h:x => fm(x.ha)}];
+  {k:"nbuy", t:"Worth buying<br>per hop", v:x => x.nbuy, h:x => fm(x.nbuy),
+   tip:"How many to buy from a full shop before you hop worlds. Every one you buy raises the shop's price. The page keeps counting while the next one still costs less than the HCW sell price after the 2% GE tax, and stops when it would cost the same or more, or when the shop runs out. Unlimited shops are capped at 5,000."},
+  {k:"hop", t:"Profit per hop<br>(OSRS gp)", v:x => x.hopO, h:x => sgn(x.hopO, short)},
+  {k:"trades", t:"HCW traded 24h<br>bought / sold", v:x => (x.bVol || 0) + (x.sVol || 0), h:x => `${fm(x.bVol)} / ${fm(x.sVol)}`,
+   tip:"How many changed hands in Hardcore Worlds in the last 24 hours: bought by players at the buy price / sold by players at the sell price. If this is small, the market can't take a full shop's worth."}];
 
 function showHint(el){
   const h = $("hint"); h.textContent = el.dataset.tip; h.style.display = "block";
@@ -1379,7 +1387,7 @@ function renderView(){
   } else if (HMODE === "shop") {
     const R = Math.max(0.01, numv("hrate2", 4));
     $("htitle").textContent = "Shop & hop: buy from NPC shops, sell on the HCW GE";
-    $("hlede").textContent = `NPC shops charge the same coins in every world, but HCW gold swaps 1 : ${nf1.format(R)} for OSRS gold (1M HCW = ${short(1e6 * R)} OSRS). Profit is the HCW 24-hour average buy price minus the GE tax and what you paid the shop; only that profit is converted to OSRS gold.`;
+    $("hlede").textContent = `NPC shops charge the same coins in every world, but HCW gold swaps 1 : ${nf1.format(R)} for OSRS gold (1M HCW = ${short(1e6 * R)} OSRS). Profit is the HCW price you pick minus the GE tax and what you paid the shop; only that profit is converted to OSRS gold. Check "Bought" and "Sold 24h": a handful of trades a day can't take a full shop's worth.`;
     if (!SHOPS) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${shopErr ? "Couldn't load shop data from the OSRS Wiki (" + esc(shopErr) + "). Press Refresh prices to try again." : "Loading shop data from the OSRS Wiki…"}</td></tr>`; $("hcount").textContent = ""; if (!shopErr) loadShops(false); return; }
     const res = shopRows();
     if (!res) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${HC && HC.err ? "Couldn't load Hardcore Worlds prices. Press Refresh prices to try again." : "Prices haven't loaded yet. Press Refresh prices (in the downloaded file)."}</td></tr>`; $("hcount").textContent = ""; return; }
@@ -1399,7 +1407,7 @@ function renderView(){
   }
   store.set("osrsp-views", Object.fromEntries(VIEW_INPUTS.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value])));
 }
-const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack"];
+const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack","hsell"];
 { const sv = store.get("osrsp-views", {}); VIEW_INPUTS.forEach(id => { if (sv[id] == null || (id === "hrate2" && String(sv[id]) === "10")) return; if ($(id).type === "checkbox") $(id).checked = sv[id]; else $(id).value = sv[id]; }); }
 function hmodeSet(m){
   HMODE = m; store.set("osrsp-hmode", m);
@@ -1408,7 +1416,7 @@ function hmodeSet(m){
   $("hgapL").textContent = shop ? "Min profit over shop price (%)" : "Min gain vs OSRS price (%)";
   $("hloL").textContent = shop ? "Min shop price" : "Min OSRS price";
   $("hhiL").textContent = shop ? "Max shop price" : "Max OSRS price";
-  $("hdirW").hidden = shop; $("hstockW").hidden = !shop;
+  $("hdirW").hidden = shop; $("hstockW").hidden = !shop; $("hsellW").hidden = !shop;
   if (shop && VIEWS[TAB]) loadShops(false);
   if (VIEWS[TAB]) renderView();
 }
