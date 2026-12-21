@@ -50,7 +50,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .controls label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
 .controls .wide{grid-column:span 2}
 .who{display:flex;flex-direction:column;gap:4px}
-.who .row{display:flex;gap:8px}.who .row input{flex:1}.who .row button{flex:none;white-space:nowrap;padding:0 14px}
+.who .row{display:flex;gap:8px;align-items:center}.who .pre{flex:none;font-weight:600}.who .row input{flex:1}.who .row button{flex:none;white-space:nowrap;padding:0 14px}
 #lvlStatus{font-size:13px;color:var(--muted);margin:0;min-height:1.4em}
 #lvlStatus.err{color:var(--neg)}
 input,select{font:16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);width:100%}
@@ -238,8 +238,8 @@ footer{font-size:13px;color:var(--muted)}
 <section class="band controls" data-view="hcw" aria-label="Hardcore Worlds filters" hidden>
   <div class="seg wide" role="group" aria-label="What to compare"><button type="button" data-hmode="ge" aria-pressed="true">GE items</button><button type="button" data-hmode="shop" aria-pressed="false">Shop &amp; hop</button></div>
   <label class="wide">Search item<input id="hq" type="search" placeholder="e.g. potion, d'hide, bones" autocomplete="off"></label>
-  <div class="who wide"><label for="hrate2">Swap rate: OSRS gp you get for 1 HCW gp</label>
-    <div class="row"><input id="hrate2" type="number" min="0.01" step="any" value="4" inputmode="decimal"><button id="useBond" type="button" disabled>Use bond rate</button></div></div>
+  <div class="who wide"><label for="hrate2">Swap rate, HCW → OSRS (1 : ?)</label>
+    <div class="row"><span class="pre">1 :</span><input id="hrate2" type="number" min="0.01" step="any" value="4" inputmode="decimal"><button id="useBond" type="button" disabled>Use bond rate</button></div></div>
   <label class="wide" id="hdirW">Show<select id="hdir"><option value="more">Worth more in HCW (farm or make there)</option><option value="less">Worth less in HCW</option><option value="both">Both</option></select></label>
   <label><span id="hgapL">Min gain vs OSRS price (%)</span><input id="hgap" type="number" min="0" step="5" value="25" inputmode="numeric"></label>
   <label><span id="hloL">Min OSRS price</span><input id="hlo" type="number" min="0" step="100" value="100" inputmode="numeric"></label>
@@ -255,7 +255,7 @@ footer{font-size:13px;color:var(--muted)}
   <div class="scroll"><table><thead><tr id="hhead"></tr></thead><tbody id="hbody"></tbody></table></div>
   <ul class="fine">
     <li>Both prices are 24-hour averages (midpoint of instant-buy and instant-sell), falling back to the latest trade when an item had no trades that day.</li>
-    <li><b>Swap rate</b> is how many OSRS gp you get for 1 HCW gp (trading HCW → OSRS), e.g. 4 means 1M HCW gp = 4M OSRS gp. "Use bond rate" sets it from the Old school bond's price in each game. <b>HCW price × rate</b> = what selling one in HCW is worth in OSRS gold. <b>Gain each</b> = that minus the OSRS price. <b>Worth in HCW vs OSRS</b> = HCW price × rate ÷ OSRS price, so 7.4× means getting it in HCW pays 7.4 times what it would in the main game.</li>
+    <li><b>Swap rate</b> is HCW → OSRS, written 1 : X: 1 : 4 means 1M HCW gp swaps for 4M OSRS gp. "Use bond rate" sets it from the Old school bond's price in each game. <b>HCW price × rate</b> = what selling one in HCW is worth in OSRS gold. <b>Gain each</b> = that minus the OSRS price. <b>Worth in HCW vs OSRS</b> = HCW price × rate ÷ OSRS price, so 7.4× means getting it in HCW pays 7.4 times what it would in the main game.</li>
     <li><b>HCW alch</b> = high alch − HCW instant-buy price − an HCW nature rune, in HCW gp.</li>
     <li>The price feed doesn't say how an item is obtained, so it can't sort out boss drops from skilling items. Star (☆) the items you can get safely and tick "Only my starred items"; stars are shared with Market watch and remembered in this browser. Items tagged <span class="tag boost">you make this</span> are in your Herblore or Crafting tabs.</li>
     <li><span class="tag sk">✱ Skill</span> marks items you can get by skilling: anything with a recipe on the OSRS Wiki (crafted, fletched, smithed, cooked, mixed…, loaded from the Wiki once a week) and raw resources like ores, logs, raw fish, grimy herbs and hunter catches. Hover it to see what it's made from; a few recipes use boss drops as ingredients (e.g. assembling an item from a rare drop), so check before counting on it.</li>
@@ -1023,10 +1023,10 @@ function bondRender(){
   if (!hc) { el.innerHTML = `Bond: <b>${short(os)}</b> <span>OSRS · ${HC && HC.err ? "HCW prices didn't load" : "HCW loading…"}</span>`; return; }
   const ratio = os / hc, hcAge = HL ? Math.max(HL.highTime || 0, HL.lowTime || 0) : 0;
   bondRate = os / hc;
-  el.innerHTML = `Bond ratio <b>${nf1.format(ratio)} : 1</b><span class="bsub">OSRS ${short(os)} · HCW ${short(hc)}${hcAge && Date.now() / 1000 - hcAge > 86400 ? " (HCW traded " + ago(hcAge) + ")" : ""}</span>`;
-  el.title = `An Old school bond sells for ${fm(os)} in the main game and ${fm(hc)} in Hardcore Worlds, so 1 HCW gp is worth about ${nf1.format(ratio)} OSRS gp.`;
+  el.innerHTML = `Bond ratio <b>1 : ${nf1.format(ratio)}</b><span class="bsub">HCW ${short(hc)} · OSRS ${short(os)}${hcAge && Date.now() / 1000 - hcAge > 86400 ? " (HCW traded " + ago(hcAge) + ")" : ""}</span>`;
+  el.title = `An Old school bond sells for ${fm(os)} in the main game and ${fm(hc)} in Hardcore Worlds, so 1M HCW gp is worth about ${short(1e6 * ratio)} OSRS gp (1 : ${nf1.format(ratio)}).`;
   $("useBond").disabled = false;
-  $("useBond").title = `Sets the swap rate to ${nf1.format(bondRate)} OSRS gp per HCW gp`;
+  $("useBond").title = `Sets the swap rate to 1 : ${nf1.format(bondRate)} (1M HCW gp = ${short(1e6 * bondRate)} OSRS gp)`;
 }
 
 /* Hardcore Worlds feed (separate economy) */
@@ -1193,7 +1193,7 @@ function shopRows(){
 
 const itemCell = (it, extra = "") => `<div class="meth"><button class="star${stars.has(it.id) ? " on" : ""}" type="button" data-star="${it.id}" aria-label="${stars.has(it.id) ? "Unstar" : "Star"} ${esc(it.name)}" aria-pressed="${stars.has(it.id)}">${stars.has(it.id) ? "★" : "☆"}</button><span class="nm"><a href="${wiki(it.name)}" target="_blank" rel="noopener">${esc(it.name)}</a>${skillTag(it.name)}${extra}</span></div>`;
 const MAX_ROWS = 400;
-const ratioTxt = v => (v < 1 ? v.toFixed(2) : v < 10 ? nf1.format(v) : nf.format(v)) + " : 1";
+const ratioTxt = v => "1 : " + (v < 1 ? v.toFixed(2) : v < 10 ? nf1.format(v) : nf.format(v));
 
 const WCOLS = [
   {k:"name", t:"Item", v:x => x.name, h:x => itemCell(x)},
@@ -1331,7 +1331,7 @@ function renderView(){
   } else if (HMODE === "shop") {
     const R = Math.max(0.01, numv("hrate2", 4));
     $("htitle").textContent = "Shop & hop: buy from NPC shops, sell on the HCW GE";
-    $("hlede").textContent = `NPC shops charge the same coins in every world, but HCW gold is worth ${nf1.format(R)}× OSRS gold. Items at the top make the most per world hop when bought from the shop and sold on the HCW Grand Exchange.`;
+    $("hlede").textContent = `NPC shops charge the same coins in every world, but HCW gold swaps 1 : ${nf1.format(R)} for OSRS gold (1M HCW = ${short(1e6 * R)} OSRS). Items at the top make the most per world hop when bought from the shop and sold on the HCW Grand Exchange.`;
     if (!SHOPS) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${shopErr ? "Couldn't load shop data from the OSRS Wiki (" + esc(shopErr) + "). Press Refresh prices to try again." : "Loading shop data from the OSRS Wiki…"}</td></tr>`; $("hcount").textContent = ""; if (!shopErr) loadShops(false); return; }
     const res = shopRows();
     if (!res) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${HC && HC.err ? "Couldn't load Hardcore Worlds prices. Press Refresh prices to try again." : "Prices haven't loaded yet. Press Refresh prices (in the downloaded file)."}</td></tr>`; $("hcount").textContent = ""; return; }
@@ -1341,7 +1341,7 @@ function renderView(){
   } else {
     const R = Math.max(0.01, numv("hrate2", 4));
     $("htitle").textContent = "Hardcore Worlds vs main game";
-    $("hlede").textContent = `1M HCW gp swaps for ${short(1e6 * R)} OSRS gp, so an item's HCW price × ${nf1.format(R)} is what it's worth to you in OSRS gold. Items at the top are worth the most more in HCW than in the main game: get or make them on your HCW character, sell there, and swap the gold.`;
+    $("hlede").textContent = `At 1 : ${nf1.format(R)}, 1M HCW gp swaps for ${short(1e6 * R)} OSRS gp, so an item's HCW price × ${nf1.format(R)} is what it's worth to you in OSRS gold. Items at the top are worth the most more in HCW than in the main game: get or make them on your HCW character, sell there, and swap the gold.`;
     const res = hcwRows(), rows = res && res.rows;
     if (res && res.median) $("hlede").textContent += ` Across ${fm(res.nRatios)} items that trade steadily in both games, the typical item sells for ${res.median.toFixed(2)}× its OSRS price in HCW gp, so at your rate it's worth ${(res.median * Math.max(0.01, numv("hrate2", 4))).toFixed(1)}× more in HCW.`;
     if (!res) { $("hhead").innerHTML = ""; $("hbody").innerHTML = `<tr><td style="text-align:left;padding:18px;white-space:normal">${HC && HC.err ? "Couldn't load Hardcore Worlds prices (" + esc(HC.err) + "). Press Refresh prices to try again." : ALL ? "Loading Hardcore Worlds prices…" : "Prices haven't loaded yet. Press Refresh prices (in the downloaded file)."}</td></tr>`; $("hcount").textContent = ""; return; }
