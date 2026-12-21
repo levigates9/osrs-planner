@@ -1061,7 +1061,7 @@ function finishImport(got){
 let stars = new Set(store.get("osrsp-stars", []));
 const vsort = store.get("osrsp-vsort", {W:{k:"chg", d:-1}, X:{k:"gain", d:-1}});
 if (!vsort.X || ["prem","fair","extra","impl"].includes(vsort.X.k)) vsort.X = {k:"gain", d:-1};
-if (!vsort.S) vsort.S = {k:"hop", d:-1};
+if (!vsort.S || store.get("osrsp-sortv", 0) < 2) { vsort.S = {k:"avgp", d:-1}; store.set("osrsp-sortv", 2); store.set("osrsp-vsort", vsort); }
 const numv = (id, d) => { const v = $(id).value; return v === "" ? d : +v; };
 const pct = v => v == null ? '<span class="mut">—</span>' : `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${nf.format(Math.abs(v * 100))}%</span>`;
 /* ---------- which items come from skilling ----------
