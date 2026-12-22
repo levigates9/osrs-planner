@@ -55,6 +55,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .who .row{display:flex;gap:8px;align-items:center}.who .pre{flex:none;font-weight:600}.who .row input{flex:1}.who .row button{flex:none;white-space:nowrap;padding:0 14px}
 #lvlStatus{font-size:13px;color:var(--muted);margin:0;min-height:1.4em}
 #lvlStatus.err{color:var(--neg)}
+.player{margin-top:18px;max-width:560px}
+.player label{font-size:13px;font-weight:600;color:#d9caa8}
+.player .row input{min-width:0;background:#f7efdc}
+header #lvlStatus{color:#d9caa8;font-size:13.5px}header #lvlStatus.err{color:#ffb4a8}
 input,select{font:16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);width:100%}
 .check{flex-direction:row!important;align-items:center;gap:8px!important;min-height:44px;font-size:15px!important;color:var(--ink)!important;font-weight:500!important}
 .check input{flex:none;width:20px;min-height:20px;height:20px;accent-color:var(--craft)}
@@ -155,6 +159,11 @@ footer{font-size:13px;color:var(--muted)}
   <div>
     <h1>OSRS skilling profit planner</h1>
     <p class="sub">Every members method for each skill, with live Grand Exchange prices from the OSRS Wiki: cost, sell price after GE tax, high alch, GP and XP per hour, checked against your levels.</p>
+    <div class="who player">
+      <label for="rsn">RuneScape name</label>
+      <div class="row"><input id="rsn" type="text" value="RBKing" autocomplete="off" spellcheck="false"><button id="lvlBtn" type="button">Refresh levels</button></div>
+      <p id="lvlStatus" role="status"></p>
+    </div>
   </div>
   <div class="refresh">
     <button id="refreshBtn" type="button">Refresh prices</button>
@@ -162,17 +171,12 @@ footer{font-size:13px;color:var(--muted)}
     <div id="bond" class="bond" title="Old school bonds cost the same real money in both games, so their GE prices show what each game's gold is worth.">Bond ratio: loading…</div>
   </div>
 </div>
-<div class="wrap tabsrow"><nav class="tabs" id="tabs" role="tablist" aria-label="Skill"></nav><span class="rev" title="Version of this page. It goes up by one with every update published to the site.">rev. 2.0</span></div></header>
+<div class="wrap tabsrow"><nav class="tabs" id="tabs" role="tablist" aria-label="Skill"></nav><span class="rev" title="Version of this page. It goes up by one with every update published to the site.">rev. 2.1</span></div></header>
 <div id="hint" role="tooltip"></div>
 
 <section class="band controls" aria-label="Filters" data-view="skill">
   <label class="wide">Search item or ingredient<input id="q" type="search" placeholder="e.g. prayer, d'hide, snape grass" autocomplete="off"></label>
   <label>Category<select id="cat"><option value="">All categories</option></select></label>
-  <div class="who wide">
-    <label for="rsn">RuneScape name</label>
-    <div class="row"><input id="rsn" type="text" value="RBKing" autocomplete="off" spellcheck="false"><button id="lvlBtn" type="button">Refresh levels</button></div>
-    <p id="lvlStatus" role="status"></p>
-  </div>
   <span id="lvlSlot" style="display:contents"></span>
   <label class="check"><input id="onlyMine" type="checkbox"> Hide methods above my level (with boost)</label>
   <label class="wide">Prices to use<select id="mode">
