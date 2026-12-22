@@ -113,13 +113,6 @@ a{color:var(--craft)}
 .seg{display:flex;gap:0;align-self:end}.seg button{flex:1;border-radius:0;box-shadow:none;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font-weight:600}
 .seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
 .seg button[aria-pressed=true]{background:linear-gradient(#6b5a41,#4d3f2c);color:var(--gold);border-color:#1f1912}
-.teles{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0 14px}
-.teles summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:15px}
-.teles h3{font:600 14px/1.3 "IBM Plex Sans",sans-serif;margin:12px 0 4px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.tset{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px;align-items:end}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px;padding-bottom:10px}
-.tgrid .check{min-height:36px;font-size:14px!important}
-button.mini{min-height:30px;padding:0 10px;font-size:13px}
 .tpn{display:block;white-space:normal;min-width:170px;text-align:left}.tpn+.shop{text-align:left}
 .shop{display:block;font-size:12.5px;color:var(--muted);font-weight:400;overflow-wrap:anywhere;word-break:break-word}
 .meth .nm{overflow-wrap:anywhere}
@@ -169,7 +162,7 @@ footer{font-size:13px;color:var(--muted)}
     <div id="bond" class="bond" title="Old school bonds cost the same real money in both games, so their GE prices show what each game's gold is worth.">Bond ratio: loading…</div>
   </div>
 </div>
-<div class="wrap tabsrow"><nav class="tabs" id="tabs" role="tablist" aria-label="Skill"></nav><span class="rev" title="Version of this page. It goes up by one with every update published to the site.">rev. 1.9</span></div></header>
+<div class="wrap tabsrow"><nav class="tabs" id="tabs" role="tablist" aria-label="Skill"></nav><span class="rev" title="Version of this page. It goes up by one with every update published to the site.">rev. 2.0</span></div></header>
 <div id="hint" role="tooltip"></div>
 
 <section class="band controls" aria-label="Filters" data-view="skill">
@@ -282,10 +275,6 @@ footer{font-size:13px;color:var(--muted)}
   <label class="check" id="hwildW" hidden><input id="hwild" type="checkbox" checked> Hide Wilderness spawns</label>
   <label class="check"><input id="hmine" type="checkbox"> Only items from my Herblore/Crafting methods</label>
   <label class="check"><input id="hstar" type="checkbox"> Only my starred items</label>
-  <details class="teles" id="teleBox" hidden><summary>Teleports I can use <span id="teleCount" class="mut"></span></summary>
-    <div class="tset"><label>My HCW Magic level<input id="tmag" type="number" min="1" max="99" inputmode="numeric" placeholder="Any"></label>
-      <label class="check"><input id="twild" type="checkbox" checked> Skip teleports that land in the Wilderness</label></div>
-    <div id="teleList"></div></details>
 </section>
 <main class="band" data-view="hcw" hidden><div class="wrap">
   <div class="tablehead"><h2 id="htitle">Hardcore Worlds vs main game</h2><span id="hcount"></span></div>
@@ -301,7 +290,7 @@ footer{font-size:13px;color:var(--muted)}
     <li>HCW prices: <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a> (Hardcore Worlds feed). HCW markets are young and thin, so keep the trade-count filter on.</li>
     <li><b>Ground spawns</b> lists tradeable items from the OSRS Wiki's "Item spawn" page. Each item's own Wiki page gives its <b>respawn time</b> and <b>spawn spots</b> (loaded once a week). Spawns are free, so <b>profit each</b> is the whole HCW sell price minus the 2% GE tax, converted at your swap rate. <b>Max per hour</b> is an upper limit for one world if you stood at every spot as it respawned. Spots marked ☠ are in the Wilderness, which is deadly on a one-life account; they're hidden by default.</li>
     <li><b>Shop &amp; hop</b> lists items NPC shops sell for coins (from the OSRS Wiki's shop pages, loaded once a week; shops with 0 stock are left out). <b>Profit each</b> = the HCW price you pick (24h average buy price by default, or the 24h average sell price, or the lower of the two) − 2% GE tax − what you paid the shop, and only that profit is converted at your swap rate: buy for 100, sell for 130 → about 27 HCW gp after tax, × 4 ≈ 108 OSRS gp. Shop prices rise with every one you buy (each purchase adds the shop's "change per" percentage of the item's base value), so <b>Shop price first → last</b> shows the first price and the last one worth paying, and <b>Worth buying per hop</b> stops once the next one would cost as much as it sells for. <b>Restock per item</b> is how long the shop takes to bring back one item (shops refill one at a time, and each world's shop restocks on its own); "Max restock per item" hides slow ones. <b>HCW traded 24h</b> shows bought / sold so you can see whether the market can take what you'd bring. Hover the ? on a column for details, or a sell price to see both the buy and sell averages; the "HCW price chart" link opens the Wiki's chart for that item.</li>
-    <li><b>Closest teleport</b> (Shop &amp; hop and Ground spawns) picks the teleport that lands nearest the shop or spawn spot, out of the ones ticked under "Teleports I can use": every Standard, Ancient, Lunar and Arceuus teleport spell plus Minigame Teleport (landing spots from each spell's Wiki page), and jewellery, tablets, portals and other items (from the Wiki's teleport location lists). Shop locations come from the Wiki's map data. Distance is a straight line in tiles, counting a diagonal step as 1 like the game does, and run time assumes 2 tiles a tick, so walls, rivers and stairs can make the real walk longer. Underground spots are measured to the spot above them, marked "+ stairs". Teleports that land in the Wilderness are skipped by default, and "My HCW Magic level" drops spells you can't cast yet. A <span class="tag goal">req</span> tag means a quest, diary or unlock is needed; hover it to see which. "Max run from a teleport" hides anything farther.</li>
+    <li><b>Closest teleport</b> (Shop &amp; hop and Ground spawns) picks the teleport that lands nearest the shop or spawn spot, out of every Standard, Ancient, Lunar and Arceuus teleport spell plus Minigame Teleport (landing spots from each spell's Wiki page), and jewellery, tablets, portals and other items (from the Wiki's teleport location lists). Shop locations come from the Wiki's map data. Distance is a straight line in tiles, counting a diagonal step as 1 like the game does, and run time assumes 2 tiles a tick, so walls, rivers and stairs can make the real walk longer. Underground spots are measured to the spot above them, marked "+ stairs". Teleports that land in the Wilderness are left out (Ferox Enclave counts as safe). It's a rough guide, not a route planner. A <span class="tag goal">req</span> tag means a quest, diary or unlock is needed; hover it to see which. "Max run from a teleport" hides anything farther.</li>
   </ul>
 </div></main>
 
@@ -1458,16 +1447,12 @@ async function loadPlaces(force){
     if (tp.length) { PLACES = {tp, sh, t: Date.now()}; store.set("osrsp-places1", PLACES); TPC = null; } else placeErr = "the Wiki returned no teleport data";
   } catch (e) { placeErr = e.message || "network error"; }
   placeLoading = false;
-  teleBoxRender();
   if (VIEWS[TAB]) renderView();
 }
-let teleOff = new Set(store.get("osrsp-tele-off", [])), TPC = null;
-function teleList(){
-  const mag = $("tmag").value === "" ? 99 : numv("tmag", 99), noW = $("twild").checked;
-  const key = [PLACES.t, mag, noW, [...teleOff].sort().join("~")].join("|");
-  if (TPC && TPC.key === key) return TPC;
-  const list = PLACES.tp.filter(t => !teleOff.has("b:" + t.b) && !(t.b === "item" && teleOff.has("s:" + t.s)) && !(t.lv && t.lv > mag) && !(noW && wildXY(t.x, t.y)));
-  return (TPC = {key, list, memo: new Map()});
+let TPC = null;
+function teleList(){   // every teleport except ones that land in the Wilderness (one life on HCW)
+  if (TPC && TPC.key === PLACES.t) return TPC;
+  return (TPC = {key: PLACES.t, list: PLACES.tp.filter(t => !wildXY(t.x, t.y)), memo: new Map()});
 }
 /* nearest teleport to any of the points [x, y, mapID]: tiles counted the way the game walks (diagonals count as 1 step) */
 function nearTele(key, pts){
@@ -1496,19 +1481,7 @@ function tpCell(x, what){
   const tip = `${tpSrc(t)} → ${t.n} lands about ${fm(d)} tiles (≈${dur(runSec(d))} running) from the ${what}${x.tpLoc ? " at " + x.tpLoc : ""}.${x.tp.under ? " One of them is underground, so this is measured to the spot directly above or below; finding the stairs or entrance adds to it." : ""}${t.r ? " Needs: " + t.r : ""}${x.tp.alt.length ? " Also lands there: " + [...new Set(x.tp.alt)].slice(0, 6).join(", ") + "." : ""} Straight-line distance, so walls, rivers and stairs can make the real walk longer.`;
   return `<span class="tpn" title="${esc(tip)}"><b>${esc(tpSrc(t))}</b> → ${esc(t.n)}${t.r ? ` <span class="tag goal" title="${esc(t.r)}">req</span>` : ""}</span><span class="shop">${far ? "far: " : ""}~${fm(d)} tiles · ~${dur(runSec(d))} run${x.tp.under ? " + stairs" : ""}${x.tpLoc ? " · to " + esc(x.tpLoc) : ""}</span>`;
 }
-const TP_TIP = "The teleport that lands closest to it, out of the ones ticked under 'Teleports I can use' (every spellbook plus jewellery, tablets and other items, from the OSRS Wiki). Distance is a straight line in tiles, counting diagonal steps as 1 like the game does, and run time assumes 2 tiles a tick. Walls, rivers and stairs can make the real walk longer. Hover a teleport for any quest or diary it needs.";
-function teleBoxRender(){
-  const box = $("teleList"); if (!box) return;
-  if (!PLACES) { box.innerHTML = `<p class="mut">${placeErr ? "Couldn't load teleports (" + esc(placeErr) + ")." : "Loading teleports from the OSRS Wiki…"}</p>`; $("teleCount").textContent = ""; return; }
-  const count = k => PLACES.tp.filter(t => k.startsWith("b:") ? t.b === k.slice(2) : t.b === "item" && t.s === k.slice(2)).length;
-  const cb = (k, label) => `<label class="check"><input type="checkbox" data-tk="${esc(k)}"${teleOff.has(k) ? "" : " checked"}> ${esc(label)} <span class="mut">(${count(k)})</span></label>`;
-  const items = [...new Set(PLACES.tp.filter(t => t.b === "item").map(t => t.s))].sort((a, b) => a.localeCompare(b));
-  box.innerHTML = `<h3>Spellbooks</h3><div class="tgrid">${["normal","ancient","lunar","arceuus","minigame"].map(b => cb("b:" + b, BOOKS[b])).join("")}</div>
-    <h3>Items, tablets &amp; objects <button type="button" class="mini" data-tall="1">All</button> <button type="button" class="mini" data-tall="0">None</button></h3>
-    <div class="tgrid"${teleOff.has("b:item") ? ' style="opacity:.5"' : ""}>${cb("b:item", "Use item teleports at all")}${items.map(s => cb("s:" + s, s)).join("")}</div>`;
-  const on = teleList().list.length;
-  $("teleCount").textContent = `· ${fm(on)} of ${fm(PLACES.tp.length)} destinations on`;
-}
+const TP_TIP = "The teleport that lands closest to it, out of every teleport spell on all four spellbooks plus jewellery, tablets and other items (from the OSRS Wiki), leaving out ones that land in the Wilderness. A rough guide, not a route planner. Distance is a straight line in tiles, counting diagonal steps as 1 like the game does, and run time assumes 2 tiles a tick. Walls, rivers and stairs can make the real walk longer. Hover a teleport for any quest or diary it needs.";
 function spawnRows(){
   if (!ALL || !HC || !HC.latest || !SPAWNS) return null;
   if (!NAME2IT || NAME2IT.src !== ALL) { NAME2IT = {src: ALL, m: {}}; ALL.items.forEach(it => NAME2IT.m[norm(it.name)] = it); }
@@ -1716,7 +1689,7 @@ function renderView(){
   }
   store.set("osrsp-views", Object.fromEntries(VIEW_INPUTS.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value])));
 }
-const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack","hsell","hrest","hwild","htp","tmag","twild"];
+const VIEW_INPUTS = ["wq","wdir","wmin","wlo","whi","wvol","wrecent","wstar","hq","hrate2","hdir","hgap","hlo","hhi","hvol","hmine","hskill","hstar","hstock","hstack","hsell","hrest","hwild","htp"];
 { const sv = store.get("osrsp-views", {}); VIEW_INPUTS.forEach(id => { if (sv[id] == null || (id === "hrate2" && String(sv[id]) === "10")) return; if ($(id).type === "checkbox") $(id).checked = sv[id]; else $(id).value = sv[id]; }); }
 function hmodeSet(m){
   HMODE = m; store.set("osrsp-hmode", m);
@@ -1727,25 +1700,13 @@ function hmodeSet(m){
   $("hhiL").textContent = shop ? "Max shop price" : spawn ? "Max HCW price" : "Max OSRS price";
   $("hrestL").textContent = spawn ? "Max respawn time (minutes)" : "Max restock per item (minutes)";
   $("hdirW").hidden = shop || spawn; $("hgapW").hidden = spawn; $("hstockW").hidden = !shop; $("hsellW").hidden = !(shop || spawn);
-  $("hrestW").hidden = !(shop || spawn); $("hwildW").hidden = !spawn; $("htpW").hidden = $("teleBox").hidden = !(shop || spawn);
-  if ((shop || spawn) && VIEWS[TAB]) { loadPlaces(false); teleBoxRender(); }
+  $("hrestW").hidden = !(shop || spawn); $("hwildW").hidden = !spawn; $("htpW").hidden = !(shop || spawn);
+  if ((shop || spawn) && VIEWS[TAB]) loadPlaces(false);
   if (shop && VIEWS[TAB]) loadShops(false);
   if (spawn && VIEWS[TAB]) loadSpawns(false);
   if (VIEWS[TAB]) renderView();
 }
 document.querySelectorAll("[data-hmode]").forEach(b => b.addEventListener("click", () => hmodeSet(b.dataset.hmode)));
-$("teleBox").addEventListener("change", e => {
-  const k = e.target.dataset && e.target.dataset.tk; if (k) { e.target.checked ? teleOff.delete(k) : teleOff.add(k); store.set("osrsp-tele-off", [...teleOff]); }
-  teleBoxRender(); renderView();
-});
-$("teleBox").addEventListener("click", e => {
-  const b = e.target.closest("[data-tall]"); if (!b || !PLACES) return;
-  const keys = [...new Set(PLACES.tp.filter(t => t.b === "item").map(t => "s:" + t.s))];
-  keys.forEach(k => b.dataset.tall === "1" ? teleOff.delete(k) : teleOff.add(k));
-  if (b.dataset.tall === "1") teleOff.delete("b:item");
-  store.set("osrsp-tele-off", [...teleOff]); teleBoxRender(); renderView();
-});
-["tmag","twild"].forEach(id => $(id).addEventListener(id === "twild" ? "change" : "input", () => teleBoxRender()));
 $("useBond").addEventListener("click", () => { if (bondRate) { $("hrate2").value = +bondRate.toFixed(2); renderView(); } });
 VIEW_INPUTS.forEach(id => $(id).addEventListener($(id).tagName === "SELECT" || $(id).type === "checkbox" ? "change" : "input", renderView));
 [["whead","W"],["hhead","X"]].forEach(([h, key0]) => $(h).addEventListener("click", e => {
